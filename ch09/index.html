@@ -9,6 +9,7 @@
 </head>
 <body>
 <script src="../lib/engine.js"></script>
+<script src="../solve.js"></script>
 <script src="audio/zh-TW/timings.js"></script>
 <script>
 'use strict';
@@ -144,8 +145,18 @@ const BEATS = [
   }, { ask: done => quiz(BAND, [{
     id: 'c-value', prompt: ['把 x 的值代入，求代數式的值。'],
     build: blanks([
-      { parts: ['當 x = 4 時，2x − 7 = ', { box: '1' }], why: '2 × 4 − 7 = 8 − 7 = 1。', hint: '把 x 換成 4：2 × 4 − 7。' },
-      { parts: ['當 x = −', F(1, 2), ' 時，6x + 5 = ', { box: '2' }], why: rt('6 × (−1/2) = −3，−3 + 5 = 2。'), hint: rt('負數要加括號：6 × (−1/2) + 5。') },
+      { parts: ['當 x = 4 時，2x − 7 = ', { box: '1' }], why: '2 × 4 − 7 = 8 − 7 = 1。', hint: '把 x 換成 4：2 × 4 − 7。',
+      fx: solWork([
+        { note: '把 x 換成 4', m: ['2x − 7 = 2 × 4 − 7'] },
+        ['= 8 − 7'],
+        { m: ['= 1'], ok: true },
+      ], { col: 0, of: 2 }) },
+      { parts: ['當 x = −', F(1, 2), ' 時，6x + 5 = ', { box: '2' }], why: rt('6 × (−1/2) = −3，−3 + 5 = 2。'), hint: rt('負數要加括號：6 × (−1/2) + 5。'),
+      fx: solWork([
+        { note: '負數代入要加括號', m: ['6x + 5 = 6 × (−', F(1, 2), ') + 5'] },
+        ['= −3 + 5'],
+        { m: ['= 2'], ok: true },
+      ], { col: 1, of: 2 }) },
     ]),
   }], done) }],
 
@@ -228,8 +239,17 @@ const BEATS = [
   }, { ask: done => quiz(BAND, [{
     id: 'c-combine', prompt: ['合併同類項，填入係數。'],
     build: blanks([
-      { parts: ['−4x + 9x = ', { box: '5' }, 'x'], why: '係數相加：−4 + 9 = 5，得 5x。', hint: '係數相加：−4 + 9 = ?' },
-      { parts: ['6x − (−2x) = ', { box: '8' }, 'x'], why: '6 − (−2) = 6 + 2 = 8，得 8x。', hint: '減去一個負數，等於加上它的相反數。' },
+      { parts: ['−4x + 9x = ', { box: '5' }, 'x'], why: '係數相加：−4 + 9 = 5，得 5x。', hint: '係數相加：−4 + 9 = ?',
+      fx: solWork([
+        { note: '同類項：係數相加', m: ['−4x + 9x = (−4 + 9)x'] },
+        { m: ['= 5x'], ok: true },
+      ], { col: 0, of: 2 }) },
+      { parts: ['6x − (−2x) = ', { box: '8' }, 'x'], why: '6 − (−2) = 6 + 2 = 8，得 8x。', hint: '減去一個負數，等於加上它的相反數。',
+      fx: solWork([
+        { note: '減去負數，等於加上它的相反數', m: ['6x − (−2x) = 6x + 2x'] },
+        ['= (6 + 2)x'],
+        { m: ['= 8x'], ok: true },
+      ], { col: 1, of: 2 }) },
     ]),
   }], done) }],
 
@@ -280,7 +300,12 @@ const BEATS = [
   }, { ask: done => quiz(BAND, [{
     id: 'c-simplify', prompt: ['化簡，寫成 □x + □ 的形式。'],
     build: blanks([{ parts: ['3(2x + 1) − (x − 5) = ', { box: '5' }, 'x + ', { box: '8' }],
-      why: '3(2x + 1) = 6x + 3，−(x − 5) = −x + 5；合起來 5x + 8。', hint: '−(x − 5) 去括號，每一項變號：−x + 5。' }]),
+      why: '3(2x + 1) = 6x + 3，−(x − 5) = −x + 5；合起來 5x + 8。', hint: '−(x − 5) 去括號，每一項變號：−x + 5。',
+      fx: solWork([
+        { note: '去括號：括號前是負號，每一項都變號', m: ['3(2x + 1) − (x − 5) = 6x + 3 − x + 5'] },
+        { note: '同類項放在一起', m: ['= (6x − x) + (3 + 5)'] },
+        { m: ['= 5x + 8'], ok: true },
+      ]) }]),
   }], done) }],
 
   ['wrap', '重點整理', (m) => {
@@ -303,8 +328,19 @@ const BEATS = [
   ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
     id: 'p-algebra', prompt: ['計算下面兩題；第 2 題的係數、常數項可以是負數。'],
     build: blanks([
-      { parts: ['當 x = −3 時，7 − 2x = ', { box: '13' }], why: '7 − 2 × (−3) = 7 + 6 = 13。', hint: '負數要加括號：7 − 2 × (−3)。' },
-      { parts: ['5(x − 2) − 2(3x − 4) = ', { box: '-1' }, 'x + ', { box: '-2' }], why: '5x − 10 − 6x + 8 = −x − 2，也就是 (−1)x + (−2)。', hint: '−2(3x − 4) 去括號是 −6x + 8。' },
+      { parts: ['當 x = −3 時，7 − 2x = ', { box: '13' }], why: '7 − 2 × (−3) = 7 + 6 = 13。', hint: '負數要加括號：7 − 2 × (−3)。',
+      fx: solWork([
+        { note: '負數代入要加括號', m: ['7 − 2x = 7 − 2 × (−3)'] },
+        ['= 7 + 6'],
+        { m: ['= 13'], ok: true },
+      ], { col: 0, of: 2 }) },
+      { parts: ['5(x − 2) − 2(3x − 4) = ', { box: '-1' }, 'x + ', { box: '-2' }], why: '5x − 10 − 6x + 8 = −x − 2，也就是 (−1)x + (−2)。', hint: '−2(3x − 4) 去括號是 −6x + 8。',
+      fx: solWork([
+        { note: '去括號：−2(3x − 4) = −6x + 8', m: ['5(x − 2) − 2(3x − 4)'] },
+        ['= 5x − 10 − 6x + 8'],
+        { note: '同類項放在一起', m: ['= (5x − 6x) + (−10 + 8)'] },
+        { m: ['= −x − 2'], ok: true },
+      ], { col: 1, of: 2 }) },
     ]),
   }], done, '本節練習 · 第 1 組，共 2 組') }],
 
