@@ -169,6 +169,9 @@ function meisCreate(parent) {
       const hs = t - host.hop, lift = hs < .55 ? Math.sin(hs / .55 * Math.PI) * 40 : 0;
       let tx, ty = SH - 22, pose;
       if (practice) {
+        // 題目放大後（practice.css）放不下（例如四個長選項）：一格一格縮小，直到不用捲動
+        const pb = practice.querySelector(':scope > .body');
+        if (pb && pb.scrollHeight > pb.clientHeight + 1) { const z = parseFloat(getComputedStyle(pb).zoom) || 1; if (z > 1.05) pb.style.setProperty('zoom', Math.max(1, z - .1).toFixed(2), 'important'); }
         // 本節練習：每一題（每一張卡）隨機選一個位置，站在「檢查」按鈕上方的空白處
         if (host.card !== practice) { host.card = practice; host.px = SW - 175 + (Math.random() - .5) * 110; host.pSince = t; host.fbState = ''; }
         const fb = practice.querySelector('.fb'), st = fb && fb.classList.contains('ok') ? 'happy' : fb && fb.classList.contains('no') ? 'oops' : 'think';

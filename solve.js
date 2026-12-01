@@ -45,6 +45,9 @@ function solRegion() {
 function solBoard(of) {
   const q = S.q || qlayer();
   if (q._sol && q._sol.of === of) return q._sol;
+  // 全螢幕練習：題目平常放大（practice.css），解法出現時縮回一些，讓出空間給解法板
+  const pb = document.querySelector('.card.quiz.screen > .body');
+  if (pb) { pb.style.removeProperty('zoom'); pb.classList.add('solving'); }
   const [x0, y0, x1, y1] = solRegion();
   const g = G(q, { o: 0 });
   mk('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 22, fill: 'var(--sol-bg, #fffdf6)', stroke: COL.faint, 'stroke-width': 2 }, g);
