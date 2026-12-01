@@ -3,6 +3,7 @@
 //
 // 1. 題目卡、完成卡上的吉祥物換成小梅斯：答對開心跳起來，答錯皺眉冒汗，等作答時歪頭想。
 // 2. 講解時，小梅斯站在畫面右下角：旁白在講它就張嘴講話，偶爾跳一下；出現題目卡時退場，由卡上的小梅斯接手。
+// 3. 本節練習（全螢幕練習卡）：小梅斯站在右邊「檢查」按鈕上方，每一題隨機換個位置；等作答時思考，答錯皺眉，答對開心跳。
 // 每一節可以在自己的 <script> 裡設定（都可以省略）：
 //   window.MEIS = { side: 'left' };                     // 站到左下角（右下角有圖的節）
 //   window.MEIS_BEATS = { wrap: 'point', balance: 'left', q1: 'off' };
@@ -154,22 +155,36 @@ function meisCreate(parent) {
     if (!host) makeHost();
     if (host) {
       const card = document.querySelector('.card.quiz, .card.fin');
+      const practice = card && card.matches('.card.quiz.screen') ? card : null;
       const id = beatId(), want = (window.MEIS_BEATS || {})[id];
       const cover = document.getElementById('cover');
-      const show = !card && want !== 'off' && !(cover && !cover.hidden);
+      const show = (!card || practice) && want !== 'off' && !(cover && !cover.hidden);
       if (host.svg.parentNode !== document.getElementById('stage')) document.getElementById('stage')?.append(host.svg);
       host.svg.style.opacity = show ? 1 : 0;
       const talk = speaking();
       if (talk) mouthT += 1 / 60;
       const open = talk ? Math.max(0, .35 + .35 * Math.sin(mouthT * 11) + .25 * Math.sin(mouthT * 23 + 1)) : 0;
       // 偶爾跳一下（沒有在指東西、思考時）
-      if (!reduce && t > host.nextHop && (!want || ['talk', 'happy', 'left'].includes(want))) { host.hop = t; host.nextHop = t + 6 + Math.random() * 7; }
+      if (!reduce && t > host.nextHop && !document.querySelector('.card.quiz.screen .fb.no') && (!want || ['talk', 'happy', 'left'].includes(want))) { host.hop = t; host.nextHop = t + 6 + Math.random() * 7; }
       const hs = t - host.hop, lift = hs < .55 ? Math.sin(hs / .55 * Math.PI) * 40 : 0;
-      const left = want === 'left' || (window.MEIS || {}).side === 'left', tx = left ? 110 : SW - 110;
-      host.x = host.x == null || host.svg.style.opacity === '0' ? tx : host.x + (tx - host.x) * .08;   // 換邊時滑過去
-      host.svg.setAttribute('transform', `translate(${host.x},${SH - 22}) scale(.42)`);
-      const pose = want && !['off', 'left'].includes(want) ? want : talk ? 'talk' : 'idle';
-      host.update(t, { pose, open, lift });
+      let tx, ty = SH - 22, pose;
+      if (practice) {
+        // 本節練習：每一題（每一張卡）隨機選一個位置，站在「檢查」按鈕上方的空白處
+        if (host.card !== practice) { host.card = practice; host.px = SW - 175 + (Math.random() - .5) * 110; host.pSince = t; host.fbState = ''; }
+        const fb = practice.querySelector('.fb'), st = fb && fb.classList.contains('ok') ? 'happy' : fb && fb.classList.contains('no') ? 'oops' : 'think';
+        if (st !== host.fbState) { host.fbState = st; host.pSince = t; if (st === 'happy') host.hop = t; }
+        tx = host.px; ty = SH - 118; pose = st;
+      } else {
+        host.card = null;
+        const left = want === 'left' || (window.MEIS || {}).side === 'left';
+        tx = left ? 110 : SW - 110;
+        pose = want && !['off', 'left'].includes(want) ? want : talk ? 'talk' : 'idle';
+      }
+      const jump = practice && host.fbState === 'happy' && t - host.pSince < 1.2 ? Math.abs(Math.sin((t - host.pSince) / 1.2 * Math.PI * 2)) * 45 : 0;
+      host.x = host.x == null || host.svg.style.opacity === '0' ? tx : host.x + (tx - host.x) * .08;   // 換位置時滑過去
+      host.y = host.y == null || host.svg.style.opacity === '0' ? ty : host.y + (ty - host.y) * .08;
+      host.svg.setAttribute('transform', `translate(${host.x},${host.y}) scale(${practice ? .5 : .42})`);
+      host.update(t, { pose, open: practice ? 0 : open, lift: Math.max(lift, jump), showBubble: !practice });
     }
     requestAnimationFrame(frame);
   }

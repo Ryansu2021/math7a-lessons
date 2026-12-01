@@ -33,6 +33,7 @@ function solRegion() {
     let x1 = SW - 70;
     const acts = c.querySelector('.acts');
     if (acts) { const b = acts.getBoundingClientRect(); if (b.height && Y(b.top) < SH - 40) x1 = Math.min(x1, X(b.left) - 24); }
+    if (typeof meisCreate === 'function') x1 = Math.min(x1, SW - 300);   // 右邊留給小梅斯（meis.js）
     return [70, top + 14, x1, SH - 30];
   }
   if (c.classList.contains('band')) return [60, 34, SW - 60, Y(r.top) - 18];
