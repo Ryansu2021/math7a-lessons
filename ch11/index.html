@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-3 應用問題 — 國中數學七上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261201c"></script>
+<script src="../meis.js?v=20261201c"></script>
+<link rel="stylesheet" href="../practice.css?v=20261201c">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 3-3 應用問題. Beat table and decisions: books/math7a/chapters/ch11.md.
+const CHAPTER = { number: 11, title: '3-3 應用問題', minutes: 9, language: 'zh-TW' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '七年級上學期 · 第 3 章', chapterComplete: '3-3 完成' });
+
+const VX = '#6b46c1';    // x terms (3-1)
+const CT = '#137a73';    // constant terms (3-1)
+const SG = COL.task;     // the question, the step to watch
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 60, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+// the problem, set in a card across the top
+function problem(p, lines, t0, { y = 120, size = 34 } = {}) {
+  const g = G(p, { o: 0 }), h = lines.length * size * 1.5 + 30;
+  mk('rect', { x: 120, y: y - size - 10, width: 1360, height: h, rx: 18, fill: '#fff', stroke: COL.faint, 'stroke-width': 2 }, g);
+  mk('rect', { x: 120, y: y - size - 10, width: 10, height: h, rx: 5, fill: SG }, g);
+  lines.forEach((s, i) => T(g, s, { x: 160, y: y + i * size * 1.5, size, weight: 500 }));
+  show(g, t0, .5);
+  return g;
+}
+const say = (p, str, x, y, t0, opts = {}) => show(word(p, str, x, y, { anchor: 'start', size: 34, fill: SG, weight: 700, ...opts }), t0, .4);
+const bar = (p, x, y, w, label, color, fillc) => {
+  const g = G(p, { o: 0 });
+  mk('rect', { x, y: y - 30, width: w, height: 60, rx: 8, fill: fillc, stroke: color, 'stroke-width': 2.5 }, g);
+  M(g, [label], { x: x + w / 2, y: y + 12, size: 36, fill: color });
+  return g;
+};
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '3-3 應用問題', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '七年級上學期 · 第 3 章', 800, 230, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '3-3 應用問題', 800, 330, { size: 90, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    [600, 720].forEach((x, i) => {
+      const b = G(scene, { x, y: 560, o: 0, s: .5 });
+      mk('path', { d: 'M-22 -70H22V-40Q40 -20 40 0V70H-40V0Q-40 -20 -22 -40Z', fill: '#dff0ed', stroke: CT, 'stroke-width': 3, 'stroke-linejoin': 'round' }, b);
+      mk('rect', { x: -40, y: 0, width: 80, height: 36, fill: CT }, b);
+      pop(b, m('ask', .3 + i * .3)); els.push(b);
+    });
+    const tag = word(scene, '兩瓶打八折', 660, 680, { size: 32, fill: SG, weight: 700 });
+    show(tag, m('ask', 1.2), .4); els.push(tag);
+    const one = G(scene, { x: 1000, y: 560, o: 0, s: .5 });
+    mk('path', { d: 'M-22 -70H22V-40Q40 -20 40 0V70H-40V0Q-40 -20 -22 -40Z', fill: '#dff0ed', stroke: CT, 'stroke-width': 3, 'stroke-linejoin': 'round' }, one);
+    mk('rect', { x: -40, y: 0, width: 80, height: 36, fill: CT }, one);
+    pop(one, m('ask', 2.4)); els.push(one);
+    const t1 = word(scene, '一瓶', 1000, 680, { size: 32, fill: COL.dim, weight: 700 });
+    show(t1, m('ask', 2.6), .4); els.push(t1);
+    const diff = word(scene, '只多 18 元', 840, 470, { size: 34, fill: SG, weight: 700 });
+    show(diff, m('ask', 4), .4); els.push(diff);
+    const q = pill(scene, '一瓶汽水原價多少元？', 800, 790, SG, { size: 32 });
+    show(q, m('q', .2), .5); els.push(q);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['steps', '解題四步驟', (m, D) => {
+    const p = panel(0);
+    const S = [['設未知數', 's1'], ['列方程式', 's2'], ['解方程式', 's3'], ['寫答案、檢查', 's4']];
+    S.forEach(([s, k], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 140, o: 0 });
+      mk('circle', { cx: 150, cy: -12, r: 26, fill: SG }, g);
+      T(g, String(i + 1), { x: 150, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, s, { x: 195, size: 36, weight: 700 });
+      tw(g, { o: 1, x: 0 }, m(k), .5);
+    });
+    say(p, '設一瓶原價 x 元', 540, 190, m('s1', 1), { fill: VX });
+    show(M(p, ['2 × x × 0.8 = x + 18'], { x: 540, y: 338, size: 54, anchor: 'start', o: 0 }), m('s2', 1.2), .4);
+    show(M(p, ['1.6x − x = 18'], { x: 540, y: 478, size: 50, anchor: 'start', o: 0 }), m('s3', .6), .4);
+    show(M(p, ['0.6x = 18'], { x: 880, y: 478, size: 50, anchor: 'start', o: 0 }), m('s3', 3.6), .4);
+    show(M(p, ['x = 30'], { x: 1120, y: 478, size: 50, anchor: 'start', fill: VX, o: 0 }), m('s3', 6), .4);
+    say(p, '一瓶 30 元；兩瓶打八折 48 元，多 18 元 ✓', 540, 610, m('s4', 3), { fill: VX, size: 32 });
+  }],
+
+  ['number', '數字問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['某數的 4 倍減 7，等於某數加 11，求某數。'], m('ask', .2));
+    say(p, '設某數為 x', 420, 260, m('set', .2));
+    showAll(row(p, [{ t: '4x − 7', fill: VX }, ' = ', { t: 'x + 11', fill: CT }], 420, 380), m('eq', .2), .3);
+    say(p, '4 倍減 7', 420, 440, m('eq', .6), { size: 26, fill: VX });
+    say(p, '某數加 11', 690, 440, m('eq', .9), { size: 26, fill: CT });
+    showAll(row(p, ['4x − x = 11 + 7'], 420, 540), m('solve', .2), .3);
+    showAll(row(p, ['3x = 18'], 420, 640), m('solve', 1.4), .3);
+    showAll(row(p, ['x = ', { t: '6', fill: VX }], 420, 740), m('ans', .2), .3);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '某數的 5 倍加 3，', 800, 260, { size: 54 }), .3, .5);
+    show(word(p, '等於某數的 2 倍減 9，某數是多少？', 800, 380, { size: 54 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-number', prompt: ['某數的 5 倍加 3，等於某數的 2 倍減 9。設某數為 x，求 x。'],
+    build: blanks([{ parts: ['x = ', { box: '-4' }],
+      why: '5x + 3 = 2x − 9，3x = −12，x = −4。', hint: '列式：5x + 3 = 2x − 9，再移項。',
+      fx: solWork([
+        { note: '列方程式', m: ['5x + 3 = 2x − 9'] },
+        { note: '移項', m: ['5x − 2x = −9 − 3'] },
+        ['3x = −12'],
+        { m: ['x = −4'], ok: true },
+      ]) }]),
+  }], done) }],
+
+  ['cost', '購物問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['一個便當比一杯飲料貴 50 元，買一個便當和三杯飲料，共付 170 元。', '一杯飲料、一個便當各多少元？'], m('ask', .2));
+    say(p, '設一杯飲料 x 元，便當 (x + 50) 元', 160, 330, m('set', .2), { size: 32 });
+    showAll(row(p, [{ t: '(x + 50)', fill: VX }, ' + ', { t: '3x', fill: CT }, ' = 170'], 160, 450, 56), m('eq', .4), .3);
+    showAll(row(p, ['4x + 50 = 170'], 160, 550, 56), m('solve', .3), .3);
+    showAll(row(p, ['4x = 120', '      x = ', { t: '30', fill: VX }], 160, 650, 56), m('solve', 3), .5);
+    show(pill(p, '飲料 30 元，便當 80 元', 520, 770, VX, { size: 32 }), m('ans', .3), .5);
+    // a bar picture: the lunch box is one drink and 50 more
+    say(p, '便當', 820, 330, m('set', 1.2), { size: 30, fill: VX });
+    show(bar(p, 900, 320, 150, 'x', VX, '#ece6f8'), m('set', 1.4), .4);
+    show(bar(p, 1050, 320, 110, '50', VX, '#fff'), m('set', 2.4), .4);
+    say(p, '飲料', 820, 430, m('eq', 1.4), { size: 30, fill: CT });
+    [900, 1050, 1200].forEach((x, i) => show(bar(p, x, 420, 150, 'x', CT, '#dff0ed'), m('eq', 1.6 + i * .2), .4));
+    draw(path(p, 'M900 470Q900 490 920 490H1330Q1350 490 1350 470', { stroke: SG, 'stroke-width': 3, fill: 'none' }, { d: 0 }), m('eq', 2.6), .5);
+    say(p, '合起來 170 元', 1050, 530, m('eq', 3), { size: 30 });
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '一張全票比一張優待票貴 40 元', 800, 260, { size: 54 }), .3, .5);
+    show(word(p, '買 2 張全票、3 張優待票，共付 580 元', 800, 380, { size: 54 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-cost', prompt: ['一張全票比一張優待票貴 40 元，買 2 張全票、3 張優待票共付 580 元。設優待票一張 x 元，求 x 和全票的價錢 x + 40。'],
+    build: blanks([
+      { parts: ['x = ', { box: '100' }], why: '2(x + 40) + 3x = 580，5x + 80 = 580，x = 100。', hint: '全票一張 (x + 40) 元，列式 2(x + 40) + 3x = 580。',
+        fx: solWork([
+          { note: '列方程式', m: ['2(x + 40) + 3x = 580'] },
+          ['5x + 80 = 580'],
+          ['5x = 500'],
+          { m: ['x = 100'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['x + 40 = ', { box: '140' }], why: '全票 100 + 40 = 140 元。', hint: '把 x 的值加上 40。',
+        fx: solWork([
+          { note: '全票', m: ['100 + 40 = 140'], ok: true },
+          { note: '驗算', m: ['2 × 140 + 3 × 100 = 580'] },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['share', '分配問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['分糖果給一群小朋友：每人分 6 顆，會多出 8 顆；每人分 8 顆，又少 4 顆。', '有幾個小朋友？糖果有幾顆？'], m('ask', .2));
+    say(p, '設有 x 個人', 160, 330, m('set', .2));
+    const L = [['每人 6 顆，多 8 顆', ['6x + 8'], .3], ['每人 8 顆，少 4 顆', ['8x − 4'], 3]];
+    L.forEach(([s, ex, dt], i) => {
+      const y = 430 + i * 90;
+      show(word(p, s, 700, y, { size: 36, anchor: 'end' }), m('two', dt - .3), .4);
+      show(word(p, '→', 770, y - 4, { size: 44, fill: COL.dim }), m('two', dt), .3);
+      show(M(p, ex, { x: 830, y: y + 6, size: 56, anchor: 'start', fill: i ? CT : VX, o: 0 }), m('two', dt + .4), .4);
+    });
+    say(p, '糖果總數', 1080, 475, m('two', 4.5), { size: 30, fill: COL.dim });
+    showAll(row(p, [{ t: '6x + 8', fill: VX }, ' = ', { t: '8x − 4', fill: CT }], 300, 650, 60), m('eq', .4), .3);
+    showAll(row(p, ['12 = 2x', '      x = ', { t: '6', fill: VX }], 800, 650, 60), m('ans', .3), .5);
+    show(pill(p, '6 人，糖果 6 × 6 + 8 = 44 顆', 700, 770, VX, { size: 30 }), m('ans', 3), .5);
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '分書給一些同學：每人 5 本，多 7 本；', 800, 260, { size: 50 }), .3, .5);
+    show(word(p, '每人 7 本，少 5 本。有幾位同學？幾本書？', 800, 380, { size: 50 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-share', prompt: ['分書給一些同學：每人 5 本，多 7 本；每人 7 本，少 5 本。設有 x 位同學，求 x 和書的總數 5x + 7。'],
+    build: blanks([
+      { parts: ['x = ', { box: '6' }], why: '5x + 7 = 7x − 5，12 = 2x，x = 6。', hint: '書的總數有兩種寫法：5x + 7 和 7x − 5。',
+        fx: solWork([
+          { note: '書的總數相等', m: ['5x + 7 = 7x − 5'] },
+          ['7 + 5 = 7x − 5x'],
+          ['12 = 2x'],
+          { m: ['x = 6'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['5x + 7 = ', { box: '37' }], why: '5 × 6 + 7 = 37 本。', hint: '把 x = 6 代入 5x + 7。',
+        fx: solWork([
+          { note: '代入 x = 6', m: ['5 × 6 + 7 = 37'], ok: true },
+          { note: '驗算', m: ['7 × 6 − 5 = 37'] },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['discount', '打折問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['一件外套打八折後，比原價的一半還多 330 元，原價多少元？'], m('ask', .2));
+    say(p, '設原價 x 元', 420, 260, m('set', .2));
+    const A = row(p, [{ t: '0.8x', fill: VX }, ' = ', { t: '0.5x', fill: CT }, ' + 330'], 420, 380);
+    showAll(A, m('eq', 1), .4);
+    say(p, '打八折', A[0]._px - 45, 440, m('eq', 1.2), { size: 26, fill: VX });
+    say(p, '原價的一半', A[2]._px - 60, 440, m('eq', 3.4), { size: 26, fill: CT });
+    showAll(row(p, ['0.3x = 330'], 420, 540), m('ans', .2), .3);
+    showAll(row(p, ['x = ', { t: '1100', fill: VX }], 420, 650), m('ans', 3.2), .3);
+    show(chip(p, ['0.8 × 1100 = 880 = 550 + 330'], VX, { x: 700, y: 760, size: 40, o: 0 }), m('ans', 5), .5);
+  }],
+
+  ['age', '年齡問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['今年媽媽 38 歲，女兒 10 歲，幾年後媽媽的年齡是女兒的 3 倍？'], m('ask', .2));
+    say(p, '設 x 年後', 160, 250, m('set', .2));
+    const g = G(p, { o: 0 });
+    mk('path', { d: 'M260 300H1060M260 380H1060M260 460H1060M440 300V460M760 300V460', stroke: COL.faint, 'stroke-width': 2, fill: 'none' }, g);
+    show(g, m('set', .5), .4);
+    show(word(p, '今年', 600, 352, { size: 32, weight: 700, fill: COL.dim }), m('set', .6), .3);
+    show(word(p, 'x 年後', 910, 352, { size: 32, weight: 700, fill: COL.dim }), m('set', .8), .3);
+    show(word(p, '媽媽', 350, 432, { size: 32, weight: 700 }), m('set', .6), .3);
+    show(word(p, '女兒', 350, 512, { size: 32, weight: 700 }), m('set', .6), .3);
+    show(M(p, ['38'], { x: 600, y: 436, size: 48, o: 0 }), m('set', 1), .3);
+    show(M(p, ['10'], { x: 600, y: 516, size: 48, o: 0 }), m('set', 1), .3);
+    show(M(p, ['38 + x'], { x: 910, y: 436, size: 48, fill: VX, o: 0 }), m('grow', 2), .4);
+    show(M(p, ['10 + x'], { x: 910, y: 516, size: 48, fill: CT, o: 0 }), m('grow', 3.5), .4);
+    showAll(row(p, [{ t: '38 + x', fill: VX }, ' = 3', { t: '(10 + x)', fill: CT }], 200, 630, 56), m('eq', .3), .3);
+    showAll(row(p, ['38 + x = 30 + 3x'], 760, 630, 56), m('ans', .3), .3);
+    showAll(row(p, ['2x = 8', '      x = ', { t: '4', fill: VX }], 200, 730, 56), m('ans', 3), .5);
+    show(chip(p, ['42 = 3 × 14  ✓'], VX, { x: 860, y: 715, size: 42, o: 0 }), m('check', .5), .5);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '今年爸爸 40 歲，兒子 12 歲，', 800, 260, { size: 54 }), .3, .5);
+    show(word(p, '幾年後爸爸的年齡是兒子的 2 倍？', 800, 380, { size: 54 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-age', prompt: ['今年爸爸 40 歲，兒子 12 歲。設 x 年後爸爸的年齡是兒子的 2 倍，求 x。'],
+    build: blanks([{ parts: ['x = ', { box: '16' }],
+      why: '40 + x = 2(12 + x)，40 + x = 24 + 2x，x = 16。', hint: 'x 年後兩人都加 x 歲：40 + x = 2(12 + x)。',
+      fx: solWork([
+        { note: 'x 年後：爸爸 40 + x，兒子 12 + x', m: ['40 + x = 2(12 + x)'] },
+        ['40 + x = 24 + 2x'],
+        ['40 − 24 = 2x − x'],
+        { m: ['x = 16'], ok: true },
+        { note: '驗算', m: ['56 = 2 × 28'] },
+      ]) }]),
+  }], done) }],
+
+  ['speed', '行程問題', (m, D) => {
+    const p = panel(0);
+    show(pill(p, '距離 = 速率 × 時間', 800, 130, SG, { size: 32 }), .4, .5);
+    say(p, '哥哥每分鐘 80 公尺', 200, 260, m('ask', 6), { size: 30, fill: VX });
+    say(p, '妹妹每分鐘 60 公尺', 1400, 260, m('ask', 8.5), { size: 30, fill: CT, anchor: 'end' });
+    const X0 = 250, X1 = 1350, meet = X0 + (X1 - X0) * 80 / 140;
+    draw(path(p, `M${X0} 380H${X1}`, { stroke: COL.chalk, 'stroke-width': 4 }, { d: 0 }), m('ask', .3), .6);
+    const walker = (x, color, s) => {
+      const g = G(p, { x, y: 340, o: 0 });
+      mk('circle', { cx: 0, cy: 0, r: 26, fill: color }, g);
+      T(g, s, { x: 0, y: 10, size: 28, fill: '#fff', weight: 700, anchor: 'middle' });
+      return g;
+    };
+    const a = walker(X0, VX, '哥'), b = walker(X1, CT, '妹');
+    show(a, m('ask', 1), .3); show(b, m('ask', 1.2), .3);
+    draw(path(p, `M${X0} 410Q${X0} 430 ${X0 + 20} 430H${X1 - 20}Q${X1} 430 ${X1} 410`, { stroke: SG, 'stroke-width': 3, fill: 'none' }, { d: 0 }), m('ask', 2.5), .5);
+    say(p, '1400 公尺', 800, 470, m('ask', 2.8), { anchor: 'middle', size: 30 });
+    tw(a, { x: meet - 28 }, m('set', .3), 3, lin); tw(b, { x: meet + 28 }, m('set', .3), 3, lin);
+    show(M(p, ['80x'], { x: (X0 + meet) / 2, y: 330, size: 44, fill: VX, o: 0 }), m('eq', 1.5), .4);
+    show(M(p, ['60x'], { x: (meet + X1) / 2, y: 330, size: 44, fill: CT, o: 0 }), m('eq', 2.5), .4);
+    showAll(row(p, [{ t: '80x', fill: VX }, ' + ', { t: '60x', fill: CT }, ' = 1400'], 400, 600), m('eq', 3), .3);
+    showAll(row(p, ['140x = 1400', '      x = ', { t: '10', fill: VX }], 400, 720), m('ans', .3), .5);
+  }],
+
+  ['reason', '答案合不合理', (m, D) => {
+    const p = panel(0);
+    problem(p, ['全票每張 120 元，優待票每張 80 元，買 3 張全票和 x 張優待票。'], m('ask', .2));
+    say(p, '付 600 元', 200, 250, m('a', .2), { fill: COL.chalk });
+    showAll(row(p, ['360 + 80x = 600'], 200, 350, 54), m('a', .6), .3);
+    showAll(row(p, ['80x = 240'], 200, 440, 54), m('a', 2.5), .3);
+    showAll(row(p, ['x = ', { t: '3', fill: VX }], 200, 530, 54), m('a', 4), .3);
+    say(p, '✓ 3 張，合理', 200, 610, m('a', 5.5), { fill: VX });
+    say(p, '付 620 元', 860, 250, m('b', .2), { fill: COL.chalk });
+    showAll(row(p, ['360 + 80x = 620'], 860, 350, 54), m('b', .6), .3);
+    showAll(row(p, ['80x = 260'], 860, 440, 54), m('b', 2), .3);
+    showAll(row(p, ['x = ', { t: '3.25', fill: SG }], 860, 530, 54), m('b', 3), .3);
+    say(p, '✗ 不能買 0.25 張，不合理', 860, 610, m('b', 5), { fill: SG });
+    show(pill(p, '張數、人數要是正整數；年齡、長度不能是負數', 720, 740, SG, { size: 30 }), m('rule', .3), .5);
+  }],
+
+  ['q5', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '甲、乙從同一地點出發，朝相反方向走', 800, 260, { size: 50 }), .3, .5);
+    show(word(p, '甲每小時 4 公里，乙每小時 5 公里', 800, 380, { size: 50 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-speed', prompt: ['甲、乙從同一地點同時出發，朝相反方向走，甲每小時 4 公里，乙每小時 5 公里。設 x 小時後兩人相距 27 公里，求 x。'],
+    build: blanks([{ parts: ['x = ', { box: '3' }],
+      why: '兩人走的距離和是 27：4x + 5x = 27，9x = 27，x = 3。', hint: '反方向走，兩人的距離加起來是 27 公里。',
+      fx: solWork([
+        { note: '距離 = 速率 × 時間，兩人的距離和是 27', m: ['4x + 5x = 27'] },
+        ['9x = 27'],
+        { m: ['x = 3'], ok: true },
+        { note: '驗算', m: ['12 + 15 = 27'] },
+      ]) }]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['四步驟：設未知數、列方程式、解方程式、寫答案', 'w1', ['2 × x × 0.8 = x + 18  →  x = 30'], SG],
+      ['同一個量的兩種表示法，用等號連起來', 'w2', ['6x + 8 = 8x − 4        80x + 60x = 1400'], VX],
+      ['檢查答案合不合理：張數、人數是正整數，年齡不能是負的', 'w3', ['360 + 80x = 620  →  x = 3.25  ✗'], CT],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-apply', prompt: ['(1) 一本筆記本比一枝筆貴 25 元，買 2 本筆記本、4 枝筆共 230 元，設一枝筆 x 元。 (2) 今年阿姨 35 歲、外甥 5 歲，設 x 年後阿姨的年齡是外甥的 3 倍。'],
+    build: blanks([
+      { parts: ['(1)   x = ', { box: '30' }], why: '2(x + 25) + 4x = 230，6x + 50 = 230，x = 30。', hint: '筆記本一本 (x + 25) 元：2(x + 25) + 4x = 230。',
+        fx: solWork([
+          { note: '列方程式', m: ['2(x + 25) + 4x = 230'] },
+          ['6x + 50 = 230'],
+          ['6x = 180'],
+          { m: ['x = 30'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2)   x = ', { box: '10' }], why: '35 + x = 3(5 + x)，35 + x = 15 + 3x，x = 10。', hint: 'x 年後兩人都加 x 歲：35 + x = 3(5 + x)。',
+        fx: solWork([
+          { note: '列方程式', m: ['35 + x = 3(5 + x)'] },
+          ['35 + x = 15 + 3x'],
+          ['20 = 2x'],
+          { m: ['x = 10'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-reason', prompt: ['下面哪一個解符合題目的情境？'],
+    build: choice([
+      ['全班人數算出 28.5 人'],
+      ['兒子的年齡算出 −3 歲'],
+      ['一枝筆的價錢算出 15 元'],
+      ['優待票的張數算出 2.5 張'],
+    ], 2, '價錢 15 元是合理的正數；人數、張數要是正整數，年齡不能是負數。', [
+      '人數要是正整數，不會有半個人。',
+      '年齡不能是負數。',
+      null,
+      '票的張數要是正整數。',
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

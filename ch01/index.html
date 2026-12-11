@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-1 負數與數線 — 國中數學七上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261201c"></script>
+<script src="../meis.js?v=20261201c"></script>
+<link rel="stylesheet" href="../practice.css?v=20261201c">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-1 負數與數線. Beat table and decisions: books/math7a/chapters/ch01.md.
+const CHAPTER = { number: 1, title: '1-1 負數與數線', minutes: 7, language: 'zh-TW', next: '../ch02/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '七年級上學期 · 第 1 章', chapterComplete: '1-1 完成' });
+
+const PO = '#1b7fa3';    // positive numbers (chapter 1)
+const NE = '#d14b2b';    // negative numbers (chapter 1)
+const SG = COL.task;     // questions and rules
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// card text: every a/b in the string becomes a stacked fraction (the book never shows a slash fraction)
+const rt = str => str.split(/(−?\d+\/\d+)/).filter(Boolean).map(t => {
+  const f = t.match(/^(−?)(\d+)\/(\d+)$/);
+  return f ? $m(...(f[1] ? ['−'] : []), F(+f[2], +f[3])) : t;
+});
+const row = (p, items, x, y, size = 64, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+const sgn = v => v < 0 ? NE : v > 0 ? PO : COL.chalk;
+const lab = v => v < 0 ? '−' + (-v) : String(v);
+const arc = (p, a, b, y, up, color, hgt = 70) => path(p, `M${a} ${y}Q${(a + b) / 2} ${y + (up ? -hgt : hgt)} ${b} ${y}`, { stroke: color, 'stroke-width': 3, fill: 'none' }, { d: 0 });
+// a number line from v0 to v1 between x0 and x1 at y, integer ticks coloured by sign; returns X(v)
+function numLine(p, v0, v1, x0, x1, y, t0, { size = 34, step = .04 } = {}) {
+  const X = v => x0 + (v - v0) / (v1 - v0) * (x1 - x0);
+  draw(path(p, `M${x0 - 40} ${y}H${x1 + 40}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), t0, .6);
+  show(path(p, `M${x1 + 26} ${y - 11}L${x1 + 44} ${y}L${x1 + 26} ${y + 11}`, { stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, { o: 0 }), t0 + .5, .2);
+  for (let v = v0; v <= v1; v++) {
+    const t = t0 + .3 + (v - v0) * step;
+    show(path(p, `M${X(v)} ${y - 11}V${y + 11}`, { stroke: COL.chalk, 'stroke-width': 2.5 }, { o: 0 }), t, .3);
+    show(M(p, [lab(v)], { x: X(v), y: y + 50, size, fill: sgn(v), o: 0 }), t, .3);
+  }
+  return X;
+}
+// a point on a line: a dot, and its name above
+function pt(p, x, y, color, name, t0, { dy = -34, size = 40 } = {}) {
+  const g = G(p, { x, y, o: 0, s: .4 });
+  mk('circle', { cx: 0, cy: 0, r: 11, fill: color, stroke: COL.board, 'stroke-width': 2 }, g);
+  if (name) M(g, name, { y: dy, size, fill: color });
+  pop(g, t0);
+  return g;
+}
+const chipAt = (p, parts, color, x, y, t0, size = 48) => { const c = chip(p, parts, color, { x, y, o: 0, s: .6, size }); pop(c, t0); return c; };
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-1 負數與數線', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '七年級上學期 · 第 1 章', 800, 210, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-1 負數與數線', 800, 310, { size: 90, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    // a thermometer: 0 °C at y 600, 22 px a degree
+    const Y = d => 600 - d * 22, th = G(scene, { o: 0 });
+    mk('rect', { x: 380, y: 430, width: 40, height: 340, rx: 20, fill: '#fff', stroke: COL.chalk, 'stroke-width': 3 }, th);
+    mk('circle', { cx: 400, cy: 790, r: 32, fill: NE, stroke: COL.chalk, 'stroke-width': 3 }, th);
+    for (let d = -6; d <= 6; d++) mk('path', { d: `M${d ? 420 : 412} ${Y(d)}H${d ? 434 : 446}`, stroke: COL.chalk, 'stroke-width': d ? 2 : 3.5 }, th);
+    T(th, '0', { x: 460, y: Y(0) + 10, size: 30, fill: COL.chalk, anchor: 'start', weight: 700 });
+    const merc = mk('rect', { x: 390, y: Y(0), width: 20, height: 790 - Y(0), fill: NE }, th);
+    show(th, m('warm', -.4), .5); els.push(th);
+    const lvl = (from, to, t0) => prog(q => { const y = Y(from + (to - from) * q); merc.setAttribute('y', y); merc.setAttribute('height', 790 - y); }, t0, 1.2);
+    lvl(0, 3, m('warm', .6)); lvl(3, -5, m('cold', .6));
+    const a = word(scene, '比 0 度高 3 度', 560, Y(3) + 12, { size: 38, anchor: 'start' });
+    const a2 = M(scene, ['+3 度'], { x: 880, y: Y(3) + 14, size: 56, fill: PO, anchor: 'start', o: 0 });
+    show(a, m('warm', 1.2), .4); show(a2, m('warm', 2.6), .4);
+    const b = word(scene, '比 0 度低 5 度', 560, Y(-5) + 12, { size: 38, anchor: 'start' });
+    const b2 = M(scene, ['−5 度'], { x: 880, y: Y(-5) + 14, size: 56, fill: NE, anchor: 'start', o: 0 });
+    show(b, m('cold', 2), .4); show(b2, m('cold', 4.4), .4);
+    const q = pill(scene, '正號 +、負號 −：表示意義相反的量', 1000, 600, SG, { size: 30 });
+    show(q, m('sub', .6), .5);
+    els.push(a, a2, b, b2, q);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['opposite', '相反的量', (m, D) => {
+    const p = panel(0);
+    const K = 70, X0 = 760, y = 330;
+    draw(path(p, `M${X0 - 7 * K - 40} ${y}H${X0 + 6 * K + 40}`, { stroke: COL.faint, 'stroke-width': 3 }, { d: 0 }), .3, .5);
+    const sch = G(p, { x: X0, y, o: 0 });
+    mk('path', { d: 'M-34 0V-50L0 -78L34 -50V0Z', fill: '#fff', stroke: COL.chalk, 'stroke-width': 3 }, sch);
+    T(sch, '學校', { y: 40, size: 28, weight: 700, fill: COL.chalk, anchor: 'middle' });
+    show(sch, .4, .4);
+    const go = (dx, color, t0) => {
+      const e = path(p, `M${X0} ${y - 20}H${X0 + dx * K}`, { stroke: color, 'stroke-width': 6, 'stroke-linecap': 'round' }, { d: 0 });
+      draw(e, t0, .8);
+      const s = Math.sign(dx);
+      show(path(p, `M${X0 + dx * K - s * 18} ${y - 32}L${X0 + dx * K} ${y - 20}L${X0 + dx * K - s * 18} ${y - 8}`, { stroke: color, 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round' }, { o: 0 }), t0 + .7, .2);
+    };
+    go(6, PO, m('e', .3));
+    show(word(p, '向東 6 公里', X0 + 3 * K, y - 60, { size: 32, fill: PO, weight: 700 }), m('e', .6), .4);
+    show(M(p, ['+6'], { x: X0 + 6 * K + 90, y: y - 2, size: 60, fill: PO, o: 0 }), m('e', 2.4), .4);
+    go(-7, NE, m('w', .3));
+    show(word(p, '向西 7 公里', X0 - 3.5 * K, y - 60, { size: 32, fill: NE, weight: 700 }), m('w', .6), .4);
+    show(M(p, ['−7'], { x: X0 - 7 * K - 90, y: y - 2, size: 60, fill: NE, o: 0 }), m('w', 2.2), .4);
+    show(word(p, '賺 200 元', 380, 560, { size: 40, anchor: 'start' }), m('m', .2), .4);
+    show(M(p, ['+200'], { x: 620, y: 563, size: 60, fill: PO, anchor: 'start', o: 0 }), m('m', 1.4), .4);
+    show(word(p, '賠 150 元', 880, 560, { size: 40, anchor: 'start' }), m('m', 2.8), .4);
+    show(M(p, ['−150'], { x: 1120, y: 563, size: 60, fill: NE, anchor: 'start', o: 0 }), m('m', 4), .4);
+    show(pill(p, '先規定哪一邊是正，相反的一邊就是負', 800, 740, SG, { size: 30 }), m('rule', .3), .5);
+  }],
+
+  ['signs', '正數、負數與 0', (m, D) => {
+    const p = panel(0);
+    const box = (x, color, title, t0) => {
+      const g = G(p, { o: 0 });
+      mk('rect', { x, y: 150, width: 560, height: 250, rx: 24, fill: 'none', stroke: color, 'stroke-width': 3 }, g);
+      T(g, title, { x: x + 280, y: 200, size: 34, weight: 700, fill: color, anchor: 'middle' });
+      show(g, t0, .4);
+    };
+    box(180, PO, '正數：比 0 大', m('pos', .1));
+    [['5'], ['2.5'], [F(3, 4)]].forEach((t, i) => chipAt(p, t, PO, 300 + i * 160, 310, m('pos', .8 + i * .7), 52));
+    box(860, NE, '負數：比 0 小', m('neg', .1));
+    [['−8'], ['−1.2'], ['−', F(2, 3)]].forEach((t, i) => chipAt(p, t, NE, 980 + i * 160, 310, m('neg', .8 + i * .8), 52));
+    chipAt(p, ['0'], COL.chalk, 800, 480, m('zero', .2), 56);
+    show(word(p, '0 不是正數，也不是負數', 800, 560, { size: 32, weight: 700 }), m('zero', .8), .4);
+    show(M(p, ['+5 = 5'], { x: 560, y: 650, size: 52, fill: PO, o: 0 }), m('omit', .3), .4);
+    show(word(p, '正號可以省略', 560, 700, { size: 28, fill: PO, weight: 700 }), m('omit', .5), .4);
+    show(M(p, ['−8 ≠ 8'], { x: 1040, y: 650, size: 52, fill: NE, o: 0 }), m('omit', 2), .4);
+    show(word(p, '負號不能省略', 1040, 700, { size: 28, fill: NE, weight: 700 }), m('omit', 2.2), .4);
+    const I = row(p, [{ t: '… −3, −2, −1', fill: NE }, ',  0,  ', { t: '1, 2, 3 …', fill: PO }], 760, 790, 48, 'middle');
+    showAll(I, m('int', .3), .4);
+    show(word(p, '整數', 1180, 784, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('int', 2.4), .4);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    [['7'], ['−3'], ['0'], ['2.5'], ['−', F(1, 2)]].forEach((t, i) => show(M(p, t, { x: 260 + i * 270, y: 400, size: 80, o: 0 }), .3 + i * .15, .4));
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-sign', prompt: ['每個數是正數、負數，還是都不是？'],
+    build: grid([
+      { parts: ['7'], ans: ['p'], why: '7 比 0 大，是正數。' },
+      { parts: ['−3'], ans: ['n'], why: '−3 比 0 小，是負數。' },
+      { parts: ['0'], ans: ['z'], why: '0 不是正數，也不是負數。' },
+      { parts: ['2.5'], ans: ['p'], why: '2.5 比 0 大，是正數。' },
+      { parts: ['−', F(1, 2)], ans: ['n'], why: '比 0 小，是負數。' },
+    ], [['p', '正數', PO], ['n', '負數', NE], ['z', '都不是', COL.dim]], { multi: false }),
+  }], done) }],
+
+  ['line', '數線', (m, D) => {
+    const p = panel(0);
+    const y = 400, X = v => 800 + v * 160;
+    draw(path(p, `M${X(-3.8)} ${y}H${X(3.8)}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), m('draw', .1), .8);
+    pt(p, X(0), y, COL.chalk, ['O'], m('o', .2), { dy: -30 });
+    show(M(p, ['0'], { x: X(0), y: y + 54, size: 40, o: 0 }), m('o', .6), .3);
+    show(word(p, '原點', X(0), y + 110, { size: 32, fill: SG, weight: 700 }), m('o', 1), .4);
+    show(path(p, `M${X(3.8) - 4} ${y - 13}L${X(3.8) + 16} ${y}L${X(3.8) - 4} ${y + 13}`, { stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, { o: 0 }), m('dir', .3), .3);
+    show(word(p, '正向 →', X(3.3), y - 50, { size: 32, fill: PO, weight: 700 }), m('dir', .6), .4);
+    [1, 2, 3, -1, -2, -3].forEach((v, i) => {
+      const t = m('unit', (v > 0 ? 2.6 : 5.6) + (Math.abs(v) - 1) * .5);
+      show(path(p, `M${X(v)} ${y - 12}V${y + 12}`, { stroke: COL.chalk, 'stroke-width': 2.5 }, { o: 0 }), t, .3);
+      show(M(p, [lab(v)], { x: X(v), y: y + 54, size: 40, fill: sgn(v), o: 0 }), t, .3);
+    });
+    draw(arc(p, X(0), X(1), y - 20, true, SG, 50), m('unit', .8), .5);
+    show(word(p, '單位長', X(.5), y - 70, { size: 28, fill: SG, weight: 700 }), m('unit', 1), .4);
+    show(pill(p, '數線：原點、正向、單位長', 800, 700, SG, { size: 32 }), m('name', .4), .5);
+  }],
+
+  ['points', '標記點', (m, D) => {
+    const p = panel(0);
+    const y = 400, X = numLine(p, -5, 5, 250, 1350, y, .2);
+    pt(p, X(3), y, PO, ['A(3)'], m('a', .4));
+    draw(arc(p, X(0), X(3), y + 78, false, PO, 50), m('a', .2), .6);
+    pt(p, X(-4), y, NE, ['B(−4)'], m('b', .4));
+    draw(arc(p, X(0), X(-4), y + 78, false, NE, 50), m('b', .2), .6);
+    pt(p, X(1.5), y, PO, ['C(1.5)'], m('c', .5));
+    // D: −1 to −2 cut into three, two steps left of −1
+    [1, 2].forEach(k => show(path(p, `M${X(-1 - k / 3)} ${y - 7}V${y + 7}`, { stroke: NE, 'stroke-width': 2.5 }, { o: 0 }), m('d', 2.4 + k * .2), .3));
+    const br = path(p, `M${X(-1)} ${y + 140}V${y + 150}H${X(-2)}V${y + 140}`, { stroke: NE, 'stroke-width': 2.5, fill: 'none' }, { d: 0 });
+    draw(br, m('d', 1.6), .5);
+    show(word(p, '分成 3 等分', X(-1.5), y + 192, { size: 28, fill: NE, weight: 700 }), m('d', 2), .4);
+    pt(p, X(-1 - 2 / 3), y, NE, ['D(−1', F(2, 3), ')'], m('d', 5.2), { dy: -40 });
+    show(word(p, 'D 的坐標是', 780, 695, { size: 40, fill: NE, weight: 700, anchor: 'end' }), m('d', 7), .4);
+    show(M(p, ['−1', F(2, 3)], { x: 800, y: 705, size: 64, fill: NE, anchor: 'start', o: 0 }), m('d', 7), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    const y = 360, X = numLine(p, -5, 5, 250, 1350, y, .1);
+    pt(p, X(4), y, PO, ['E'], .8); pt(p, X(-3), y, NE, ['F'], 1); pt(p, X(-1.5), y, NE, ['G'], 1.2);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-coord', prompt: ['寫出數線上 E、F、G 三點的坐標。'],
+    build: blanks([{ parts: ['E(', { box: '4' }, ')      F(', { box: '-3' }, ')      G(', { box: '-1.5' }, ')'],
+      why: 'E 在原點右邊 4 格；F 在原點左邊 3 格；G 在 −1 和 −2 正中間，是 −1.5。', hint: '原點左邊的點，坐標是負數；G 在 −1 和 −2 的正中間。' }]),
+  }], done) }],
+
+  ['compare', '數的大小', (m, D) => {
+    const p = panel(0);
+    show(word(p, '零下 4 度比零下 3 度更冷', 800, 170, { size: 38 }), m('temp', .2), .4);
+    show(M(p, ['−4 < −3'], { x: 800, y: 260, size: 64, fill: NE, o: 0 }), m('temp', 2.6), .4);
+    const y = 430, X = numLine(p, -5, 5, 250, 1350, y, m('right', -.6));
+    pt(p, X(-4), y, NE, null, m('right', .6)); pt(p, X(-3), y, NE, null, m('right', .9));
+    show(word(p, '左邊', X(-4), y - 36, { size: 26, fill: NE, weight: 700 }), m('right', 1.4), .3);
+    const ar = path(p, `M${X(-5)} ${y - 90}H${X(5)}`, { stroke: SG, 'stroke-width': 4, 'stroke-linecap': 'round' }, { d: 0 });
+    draw(ar, m('right', 3.2), .8);
+    show(path(p, `M${X(5) - 18} ${y - 102}L${X(5)} ${y - 90}L${X(5) - 18} ${y - 78}`, { stroke: SG, 'stroke-width': 4, fill: 'none' }, { o: 0 }), m('right', 3.9), .2);
+    show(word(p, '愈右邊愈大', X(4), y - 110, { size: 30, fill: SG, weight: 700 }), m('right', 4), .4);
+    const C = row(p, [{ t: '負數', fill: NE }, '  <  0  <  ', { t: '正數', fill: PO }], 800, 680, 60, 'middle');
+    showAll(C, m('chain', .5), .6);
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-compare', prompt: ['比較兩數的大小，選 >、< 或 =。'],
+    build: grid([
+      { parts: ['−7  ○  −2'], ans: ['lt'], why: '−7 在 −2 的左邊，所以 −7 < −2。' },
+      { parts: ['0  ○  −3'], ans: ['gt'], why: '0 大於所有的負數。' },
+      { parts: ['−', F(1, 2), '  ○  −', F(1, 3)], ans: ['lt'], why: rt('1/2 > 1/3，負數的絕對值愈大愈小，所以 −1/2 < −1/3。') },
+      { parts: ['2.5  ○  −4'], ans: ['gt'], why: '正數一定比負數大。' },
+    ], [['gt', '>', PO], ['lt', '<', NE], ['eq', '=', COL.dim]], { multi: false }),
+  }], done) }],
+
+  ['oppo', '相反數', (m, D) => {
+    const p = panel(0);
+    const y = 380, X = numLine(p, -5, 5, 250, 1350, y, .2);
+    pt(p, X(-4), y, NE, ['−4'], m('pts', .6)); pt(p, X(4), y, PO, ['4'], m('pts', 1.6));
+    const b = (a, c, color, t0) => { draw(path(p, `M${X(a)} ${y + 90}V${y + 100}H${X(c)}V${y + 90}`, { stroke: color, 'stroke-width': 3, fill: 'none' }, { d: 0 }), t0, .5); };
+    b(-4, 0, NE, m('dist', .3)); b(0, 4, PO, m('dist', .6));
+    show(word(p, '距離 4', X(-2), y + 140, { size: 30, fill: NE, weight: 700 }), m('dist', .8), .3);
+    show(word(p, '距離 4', X(2), y + 140, { size: 30, fill: PO, weight: 700 }), m('dist', 1.1), .3);
+    show(pill(p, '−4 和 4 互為相反數', 800, 200, SG, { size: 32 }), m('name', .4), .4);
+    show(word(p, 'a 的相反數是 −a', 560, 680, { size: 38, weight: 700 }), m('neg', .3), .4);
+    show(M(p, ['−(−4) = 4'], { x: 1000, y: 690, size: 60, fill: PO, o: 0 }), m('neg', 3.4), .4);
+    show(word(p, '0 的相反數是 0', 760, 790, { size: 38, weight: 700 }), m('zero', .2), .4);
+  }],
+
+  ['abs', '絕對值', (m, D) => {
+    const p = panel(0);
+    const y = 400, X = numLine(p, -6, 6, 230, 1370, y, .2);
+    show(pill(p, '絕對值：和原點的距離', 800, 190, SG, { size: 32 }), m('def', 1), .4);
+    pt(p, X(-5), y, NE, null, m('five', .3));
+    draw(path(p, `M${X(-5)} ${y - 40}H${X(0)}`, { stroke: NE, 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 }), m('five', .8), .6);
+    show(word(p, '5', X(-2.5), y - 54, { size: 32, fill: NE, weight: 700 }), m('five', 1.3), .3);
+    pt(p, X(4), y, PO, null, m('four', .1));
+    draw(path(p, `M${X(0)} ${y - 40}H${X(4)}`, { stroke: PO, 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 }), m('four', .3), .5);
+    show(word(p, '4', X(2), y - 54, { size: 32, fill: PO, weight: 700 }), m('four', .6), .3);
+    const R = [['|−5| = 5', NE, 'five', 2.4], ['|4| = 4', PO, 'four', .6], ['|0| = 0', COL.chalk, 'zero', .3]];
+    R.forEach(([s, c, k, d], i) => show(M(p, [s], { x: 380 + i * 420, y: 610, size: 60, fill: c, o: 0 }), m(k, d), .4));
+    show(word(p, '距離不會是負的：絕對值 ≥ 0', 800, 740, { size: 34, fill: SG, weight: 700 }), m('rule', .5), .4);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '−2.5 的相反數', 330, 390, { size: 52 }), .3, .4);
+    show(M(p, ['−(−7)'], { x: 820, y: 400, size: 72, o: 0 }), .5, .4);
+    show(M(p, ['|−6|'], { x: 1230, y: 400, size: 72, o: 0 }), .7, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-abs', prompt: ['寫出相反數和絕對值。'],
+    build: blanks([
+      { parts: ['−2.5 的相反數是 ', { box: '2.5' }], why: '只改性質符號：−2.5 的相反數是 2.5。', hint: '相反數只把正負號換掉。',
+        fx: solWork([{ note: '換掉正負號', m: ['−(−2.5) = 2.5'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['−(−7) = ', { box: '7' }], why: '−7 的相反數是 7。', hint: '−(−a) = a。',
+        fx: solWork([{ note: '−7 的相反數', m: ['−(−7) = 7'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['|−6| = ', { box: '6' }], why: '−6 和原點的距離是 6。', hint: '絕對值是和原點的距離，不會是負的。',
+        fx: solWork([{ note: '和原點的距離', m: ['|−6| = 6'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['negCmp', '負數比大小', (m, D) => {
+    const p = panel(0);
+    const y = 330, X = numLine(p, -10, 1, 200, 1300, y, .2, { step: .03 });
+    pt(p, X(-3), y, NE, ['−3'], m('eq', .3)); pt(p, X(-9), y, NE, ['−9'], m('eq', .8));
+    show(M(p, ['|−3| = 3'], { x: 1100, y: 530, size: 56, fill: COL.dim, o: 0 }), m('abs', .3), .4);
+    show(M(p, ['|−9| = 9'], { x: 600, y: 530, size: 56, fill: NE, o: 0 }), m('abs', 2), .4);
+    draw(path(p, `M${X(-9)} ${y + 90}H${X(0)}`, { stroke: NE, 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 }), m('far', .2), .7);
+    draw(path(p, `M${X(-3)} ${y + 110}H${X(0)}`, { stroke: COL.dim, 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 }), m('far', .5), .5);
+    show(M(p, ['−9 < −3'], { x: 800, y: 650, size: 72, fill: SG, o: 0 }), m('ans', .4), .4);
+    show(word(p, '負數：絕對值愈大，數愈小', 800, 760, { size: 34, fill: SG, weight: 700 }), m('rule', .3), .4);
+  }],
+
+  ['absEq', '絕對值的應用', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['|a| = 6'], { x: 800, y: 170, size: 64, o: 0 }), m('eq', .3), .4);
+    const y = 330, X = numLine(p, -7, 7, 240, 1360, y, m('eq', 1.2), { step: .02 });
+    pt(p, X(6), y, PO, ['6'], m('two', 1.2)); pt(p, X(-6), y, NE, ['−6'], m('two', 2.2));
+    show(M(p, ['a = ±6'], { x: 800, y: 470, size: 64, fill: SG, o: 0 }), m('pm', .3), .4);
+    show(M(p, ['|n| < 4'], { x: 760, y: 595, size: 56, anchor: 'end', o: 0 }), m('lt', .3), .4);
+    show(word(p, '（n 是整數）', 790, 590, { size: 36, anchor: 'start' }), m('lt', .3), .4);
+    [-3, -2, -1, 0, 1, 2, 3].forEach((v, i) => chipAt(p, [lab(v)], sgn(v), 440 + i * 120, 700, m('list', 1 + i * .3), 44));
+    show(word(p, '共 7 個', 1340, 712, { size: 34, fill: SG, weight: 700 }), m('list', 4), .4);
+  }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['比 0 大是正數、比 0 小是負數；0 不是正數也不是負數', 'w1', ['5,  2.5   |   −8,  −1.2   |   0'], PO],
+      ['數線有原點、正向、單位長；愈右邊的數愈大', 'w2', ['負數 < 0 < 正數        −4 < −3'], SG],
+      ['相反數在原點兩側、距離相等；絕對值是和原點的距離', 'w3', ['−(−4) = 4        |−5| = 5        −9 < −3'], NE],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-abs', prompt: ['完成下面三題。'],
+    build: blanks([
+      { parts: ['|a| = 8，a 是負數，a = ', { box: '-8' }], why: '絕對值是 8 的數有 8 和 −8，負的是 −8。', hint: '先想絕對值是 8 的數有哪兩個。',
+        fx: solWork([{ note: '絕對值是 8', m: ['a = 8,  a = −8'] }, { note: 'a 是負數', m: ['a = −8'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['絕對值小於 3 的整數有 ', { box: '5' }, ' 個'], why: '−2、−1、0、1、2，共 5 個。', hint: '離原點不到 3 的整數，別忘了 0。',
+        fx: solWork([{ note: '離原點不到 3', m: ['−2, −1, 0, 1, 2'] }, { note: '共幾個', m: ['5'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['−(−(−5)) = ', { box: '-5' }], why: '−(−5) = 5，再取相反數得 −5。', hint: '由裡面往外算：先算 −(−5)。',
+        fx: solWork([{ note: '先算裡面', m: ['−(−5) = 5'] }, { note: '再取相反數', m: ['−(5) = −5'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-which', prompt: ['下面哪一個說法是正確的？'],
+    build: choice([
+      [$m('−8 > −3')],
+      ['最小的正數是 1'],
+      [$m('|−4| = |4|')],
+      ['0 是正數'],
+    ], 2, '−4 和 4 和原點的距離都是 4，所以 |−4| = |4| = 4。', [
+      '−8 在 −3 的左邊，所以 −8 < −3。',
+      '0.5 也是正數，而且比 1 小；正數沒有最小的。',
+      null,
+      '0 不是正數，也不是負數。',
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

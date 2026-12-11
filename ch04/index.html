@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-4 指數記法與科學記號 — 國中數學七上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261201c"></script>
+<script src="../meis.js?v=20261201c"></script>
+<link rel="stylesheet" href="../practice.css?v=20261201c">
+<script src="../powinput.js?v=20261201c"></script>
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-4 指數記法與科學記號. Beat table and decisions: books/math7a/chapters/ch04.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 4, title: '1-4 指數記法與科學記號', minutes: 8, language: 'zh-TW', next: '../ch05/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '七年級上學期 · 第 1 章', chapterComplete: '1-4 完成' });
+
+const PO = '#1b7fa3';    // positive numbers (chapter 1)
+const NE = '#d14b2b';    // negative numbers (chapter 1)
+const SG = COL.task;     // the rule that decides the sign, the step to watch, the moving decimal point
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | parts array | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 64, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+const mid = (r, i, j = i) => (r[i]._px - r[i]._w / 2 + r[j]._px + r[j]._w / 2) / 2;
+function ruleBox(p, parts, label, y, color, t0, w = 760, size = 52) {
+  const g = G(p, { o: 0, y: 14 });
+  mk('rect', { x: 800 - w / 2, y: y - 70, width: w, height: 150, rx: 22, fill: '#fff', stroke: color, 'stroke-width': 3 }, g);
+  M(g, parts, { x: 800, y: y + 4, size, fill: color });
+  T(g, label, { x: 800, y: y + 58, size: 30, weight: 700, fill: color, anchor: 'middle' });
+  tw(g, { o: 1, y: 0 }, t0, .6, out);
+  return g;
+}
+// digits laid one per cell, with a decimal point that hops cell by cell; returns the point's group
+function digitRow(p, ds, x0, y, t0, size = 76, cell = 58) {
+  ds.forEach((d, i) => show(M(p, [d], { x: x0 + i * cell, y, size, o: 0 }), t0 + i * .05, .3));
+  return cell;
+}
+function hops(p, x0, y, n, dir, cell, t0, color = SG) {
+  const dot = G(p, { x: x0, y, o: 0 });
+  mk('circle', { cx: 0, cy: 0, r: 8, fill: color }, dot);
+  show(dot, t0 - .4, .3);
+  for (let k = 1; k <= n; k++) {
+    const a = x0 + (k - 1) * cell * dir, b = x0 + k * cell * dir, t = t0 + (k - 1) * .4;
+    draw(path(p, `M${a} ${y - 70}Q${(a + b) / 2} ${y - 118} ${b} ${y - 70}`, { stroke: color, 'stroke-width': 2.5, fill: 'none' }, { d: 0 }), t, .3);
+    show(word(p, String(k), (a + b) / 2, y - 112, { size: 24, fill: color, weight: 700 }), t + .2, .2);
+    tw(dot, { x: b }, t, .35);
+  }
+  return dot;
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-4 指數記法與科學記號', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '七年級上學期 · 第 1 章', 800, 210, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-4 指數記法與科學記號', 800, 310, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const A = row(scene, ['5 + 5 + 5 + 5 + 5 + 5', { t: '  =  5 × 6', fill: PO }], 800, 490, 58, 'middle');
+    show(A[0], m('add', .2), .4); show(A[1], m('add', 2.4), .4);
+    const B = row(scene, ['5 × 5 × 5 × 5', { t: ['  =  5', E(4)], fill: SG }], 800, 630, 58, 'middle');
+    show(B[0], m('mul', .2), .4); show(B[1], m('sub', 3.2), .4);
+    const q = pill(scene, '相同的數連乘，叫做乘方', 800, 780, SG, { size: 32 });
+    show(q, m('sub', .6), .5);
+    [g, ...A, ...B, q].forEach(e => hide(e, D - .7, .6));
+  }],
+
+  ['notation', '底數與指數', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['5', E(4)], { x: 330, y: 360, size: 180, anchor: 'start', o: 0 }), m('base', .2), .5);
+    draw(path(p, 'M375 390V430', { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), m('base', 1.4), .3);
+    show(word(p, '底數', 375, 470, { size: 36, weight: 700 }), m('base', 1.6), .4);
+    draw(path(p, 'M470 190L520 140', { stroke: SG, 'stroke-width': 3 }, { d: 0 }), m('exp', 1.2), .3);
+    show(word(p, '指數：連乘的次數', 530, 130, { size: 34, weight: 700, fill: SG, anchor: 'start' }), m('exp', 1.4), .4);
+    show(M(p, ['5', E(2), ' = 5 × 5'], { x: 880, y: 300, size: 60, anchor: 'start', o: 0 }), m('read', .3), .4);
+    show(word(p, '5 的平方', 1340, 292, { size: 34, fill: PO, weight: 700, anchor: 'start' }), m('read', 1.2), .4);
+    show(M(p, ['5', E(3), ' = 5 × 5 × 5'], { x: 880, y: 420, size: 60, anchor: 'start', o: 0 }), m('read', 2.6), .4);
+    show(word(p, '5 的立方', 1340, 412, { size: 34, fill: PO, weight: 700, anchor: 'start' }), m('read', 3.4), .4);
+    const C = row(p, ['(−2) × (−2) × (−2)', { t: ['  =  (−2)', E(3)], fill: NE }], 800, 620, 64, 'middle');
+    show(C[0], m('neg', 1), .4); show(C[1], m('neg', 4.6), .4);
+    show(word(p, '負數當底數，要加括號', 800, 730, { size: 34, fill: SG, weight: 700 }), m('neg', 5.4), .4);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['7 × 7 × 7 × 7 × 7'], { x: 800, y: 280, size: 76, o: 0 }), .3, .5);
+    show(M(p, ['(−3) × (−3) × (−3) × (−3)'], { x: 800, y: 440, size: 76, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-notation', prompt: ['寫成指數的形式：底數填在大框，指數填在右上的小框。'],
+    build: powBlanks([
+      { parts: ['7 × 7 × 7 × 7 × 7 = ', { pow: ['7', '5'], exact: true }], why: '5 個 7 連乘：底數 7、指數 5，寫成 7⁵。', hint: '底數是連乘的數，指數是連乘的次數。' },
+      { parts: ['(−3) × (−3) × (−3) × (−3) = ', { pow: ['-3', '4'], exact: true }], why: '4 個 −3 連乘：底數是 −3、指數 4，寫成 (−3)⁴。', hint: '底數是 −3，負號也要寫。' },
+    ]),
+  }], done) }],
+
+  ['negPow', '負數的乘方', (m, D) => {
+    const p = panel(0);
+    const A = row(p, [['(−3)', E(2)], ' = (−3) × (−3) = ', { t: '9', fill: PO }], 180, 210, 60);
+    showAll(A, m('a', .3), 1.2);
+    show(word(p, '有括號：底數是 −3', 1060, 200, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('a', .8), .4);
+    const B = row(p, [['−3', E(2)], ' = −(3 × 3) = ', { t: '−9', fill: NE }], 180, 350, 60);
+    showAll(B, m('b', .3), 1.4);
+    show(word(p, '沒有括號：先算 3 的平方', 1060, 340, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('b', 1.2), .4);
+    const C = row(p, [['(−2)', E(3)], ' = ', { t: '−8', fill: NE }, '            ', ['−2', E(3)], ' = ', { t: '−8', fill: NE }], 180, 500, 60);
+    showAll(C.slice(0, 3), m('c', .3), .6); showAll(C.slice(3), m('c', 3.2), .6);
+    show(word(p, '意義不同，值剛好相同', 1060, 490, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('c', 6), .4);
+    show(pill(p, '負數的偶數次方 → 正數', 500, 690, PO, { size: 32 }), m('rule', .5), .4);
+    show(pill(p, '負數的奇數次方 → 負數', 1100, 690, NE, { size: 32 }), m('rule', 2.5), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['(−2)', E(4)], { x: 380, y: 380, size: 90, o: 0 }), .3, .5);
+    show(M(p, ['−2', E(4)], { x: 800, y: 380, size: 90, o: 0 }), .5, .5);
+    show(M(p, ['(−1)', E(5)], { x: 1220, y: 380, size: 90, o: 0 }), .7, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-negpow', prompt: ['計算。注意有沒有括號。'],
+    build: blanks([
+      { parts: ['(−2)', E(4), ' = ', { box: '16' }], why: '4 個 −2 相乘，偶數個負數，答案是正的 16。', hint: '底數是 −2，偶數次方是正數。',
+        fx: solWork([{ note: '偶數個負號相乘，是正的', m: ['(−2)', E(4), ' = 2', E(4)] }, { m: ['= 16'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['−2', E(4), ' = ', { box: '-16' }], why: '沒有括號，先算 2⁴ = 16，再加負號：−16。', hint: '沒有括號時，底數是 2，不是 −2。',
+        fx: solWork([{ note: '沒有括號，先算 2 的 4 次方', m: ['−2', E(4), ' = −(2', E(4), ')'] }, { m: ['= −16'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−1)', E(5), ' = ', { box: '-1' }], why: '5 個 −1 相乘，奇數個負數，答案是 −1。', hint: '奇數次方，正負號是什麼？',
+        fx: solWork([{ note: '奇數個負號相乘，是負的', m: ['(−1)', E(5), ' = −(1', E(5), ')'] }, { m: ['= −1'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['order', '含乘方的四則運算', (m, D) => {
+    const p = panel(0);
+    ['① 乘方', '② 乘除', '③ 加減'].forEach((s, i) => show(pill(p, s, 560 + i * 240, 150, SG, { size: 30, w: 200 }), m('rule', .3 + i * .8), .4));
+    showAll(row(p, [['(−4)', E(2)], ' ÷ 8 − ', ['3', E(2)]], 540, 300, 68), m('eq', .3), .3);
+    showAll(row(p, ['= ', { t: '16', fill: SG }, ' ÷ 8 − ', { t: '9', fill: SG }], 470, 440, 68), m('pow', .3), .3);
+    showAll(row(p, ['= ', { t: '2', fill: SG }, ' − 9'], 470, 580, 68), m('div', .3), .3);
+    showAll(row(p, ['= ', { t: '−7', fill: NE }], 470, 720, 68), m('ans', .3), .3);
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['3 × (−2)', E(3), ' + 4', E(2)], { x: 450, y: 380, size: 76, o: 0 }), .3, .5);
+    show(M(p, ['[−(−3)', E(2), ' + 3] ÷ 6'], { x: 1150, y: 380, size: 76, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-order', prompt: ['先算乘方，再算乘除，最後算加減。'],
+    build: blanks([
+      { parts: ['3 × (−2)', E(3), ' + 4', E(2), ' = ', { box: '-8' }], why: '3 × (−8) + 16 = −24 + 16 = −8。', hint: '先算 (−2)³ = −8 和 4² = 16。',
+        fx: solWork([
+          ['3 × (−2)', E(3), ' + 4', E(2)],
+          { note: '先算乘方', m: ['= 3 × (−8) + 16'] },
+          { note: '再算乘法', m: ['= −24 + 16'] },
+          { m: ['= −8'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['[−(−3)', E(2), ' + 3] ÷ 6 = ', { box: '-1' }], why: '(−3)² = 9，−9 + 3 = −6，−6 ÷ 6 = −1。', hint: '先算 (−3)² = 9，前面還有一個負號。',
+        fx: solWork([
+          ['[−(−3)', E(2), ' + 3] ÷ 6'],
+          { note: '先算乘方：(−3) 的平方是 9', m: ['= (−9 + 3) ÷ 6'] },
+          { note: '括號內先算', m: ['= (−6) ÷ 6'] },
+          { m: ['= −1'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['tenPow', '10 的次方', (m, D) => {
+    const p = panel(0);
+    const cols = [[4, '10000'], [3, '1000'], [2, '100'], [1, '10'], [0, '1'], [-1, [F(1, 10)]], [-2, [F(1, 100)]]];
+    const X = i => 250 + i * 190;
+    const at = i => i <= 3 ? m('up', .4 + (3 - i) * 1.9) : i === 4 ? m('zero', .4) : i === 5 ? m('neg', .6) : m('neg', 4);
+    show(word(p, '數值', 50, 412, { size: 28, fill: COL.dim, anchor: 'start' }), m('up', .2), .3);
+    cols.forEach(([n, v], i) => {
+      const c = n === 0 ? SG : n < 0 ? NE : PO;
+      show(M(p, ['10', E(n < 0 ? '−' + (-n) : String(n))], { x: X(i), y: 280, size: 60, fill: c, o: 0 }), at(i), .4);
+      show(M(p, [].concat(v), { x: X(i), y: 430, size: n < 0 ? 72 : 52, o: 0 }), at(i) + .3, .4);
+    });
+    for (let i = 0; i < 6; i++) {
+      const t = i < 3 ? m('down', .5 + i * .4) : i === 3 ? m('zero', .2) : i === 4 ? m('neg', .3) : m('neg', 3.7);
+      draw(path(p, `M${X(i) + 20} 500Q${X(i) + 95} 550 ${X(i + 1) - 20} 500`, { stroke: SG, 'stroke-width': 2.5, fill: 'none' }, { d: 0 }), t, .4);
+      show(word(p, "÷ 10", X(i) + 95, 580, { size: 26, fill: SG, weight: 700 }), t + .2, .3);
+    }
+    show(word(p, '指數減 1', 800, 630, { size: 30, fill: SG, weight: 700 }), m('down', 1.8), .4);
+    ruleBox(p, ['10', E('−n'), ' = ', F(1, '10ⁿ')], '10 的負 n 次方 = 10 的 n 次方分之一', 760, NE, m('rule', .3), 700, 60);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['100000'], { x: 450, y: 380, size: 90, o: 0 }), .3, .5);
+    show(M(p, ['0.0001'], { x: 1150, y: 380, size: 90, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-ten', prompt: ['寫成 10 的次方，求指數。'],
+    build: blanks([
+      { parts: ['100000 = 10', E('n'), '      n = ', { box: '5' }], why: '1 後面有 5 個 0，是 10⁵。', hint: '數一數 1 後面有幾個 0。',
+        fx: solWork([{ note: '1 後面有 5 個 0', m: ['100000 = 10', E(5)], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['0.0001 = 10', E('k'), '      k = ', { box: '-4' }], why: '0.0001 是一萬分之一，也就是 10⁴ 分之一，記成 10⁻⁴。', hint: '0.0001 是 10 的 4 次方分之一。',
+        fx: solWork([['0.0001 = ', F(1, 10000), ' = ', F(1, '10⁴')], { m: ['= 10', E('−4')], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['sci', '科學記號', (m, D) => {
+    const p = panel(0);
+    show(word(p, '地球到太陽大約', 800, 180, { size: 34, fill: COL.dim }), m('big', .2), .4);
+    const ds = '150000000'.split(''), x0 = 470, cell = 58;
+    digitRow(p, ds, x0, 330, m('big', .4));
+    show(word(p, '公里', x0 + 9 * cell + 20, 324, { size: 34, fill: COL.dim, anchor: 'start' }), m('big', 1), .3);
+    const dot = hops(p, x0 + 8 * cell + cell / 2, 326, 8, -1, cell, m('move', 1.2));
+    show(word(p, '左移 8 位', 800, 410, { size: 30, fill: SG, weight: 700 }), m('move', 4.6), .4);
+    showAll(row(p, ['= 1.5 × ', { t: ['10', E(8)], fill: SG }], 800, 540, 84, 'middle'), m('ans', .3), .4);
+    ruleBox(p, ['a × 10', E('n'), '    (1 ≤ a < 10)'], '科學記號：n 是整數', 730, PO, m('def', .4), 700, 56);
+  }],
+
+  ['sciSmall', '很小的數', (m, D) => {
+    const p = panel(0);
+    const ds = '000000043'.split(''), x0 = 470, cell = 58;
+    digitRow(p, ds, x0, 300, m('eq', .2));
+    show(word(p, '公尺', x0 + 9 * cell + 20, 294, { size: 34, fill: COL.dim, anchor: 'start' }), m('eq', .8), .3);
+    const d0 = G(p, { x: x0 + cell / 2, y: 296, o: 0 }); mk('circle', { cx: 0, cy: 0, r: 7, fill: COL.chalk }, d0);
+    show(d0, m('eq', .3), .3); hide(d0, m('move', .6), .2);
+    hops(p, x0 + cell / 2, 296, 7, 1, cell, m('move', 1));
+    show(word(p, '右移 7 位', 800, 390, { size: 30, fill: SG, weight: 700 }), m('move', 4), .4);
+    showAll(row(p, ['= 4.3 × ', { t: ['10', E('−7')], fill: SG }], 800, 520, 84, 'middle'), m('ans', .3), .4);
+    show(pill(p, '小數點左移 → 指數為正', 500, 700, PO, { size: 32 }), m('rule', .4), .4);
+    show(pill(p, '小數點右移 → 指數為負', 1100, 700, NE, { size: 32 }), m('rule', 2.6), .4);
+  }],
+
+  ['q5', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['36000000'], { x: 450, y: 380, size: 86, o: 0 }), .3, .5);
+    show(M(p, ['0.0052'], { x: 1150, y: 380, size: 86, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-sci', prompt: ['用科學記號表示。'],
+    build: blanks([
+      { parts: ['36000000 = ', { box: '3.6' }, ' × 10', E('n'), '      n = ', { box: '7' }], why: '小數點左移 7 位：3.6 × 10⁷。', hint: '前面的數要在 1 和 10 之間，再數小數點移了幾位。',
+        fx: solWork([{ note: '小數點左移 7 位', m: ['36000000 = 3.6 × 10000000'] }, { m: ['= 3.6 × 10', E(7)], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['0.0052 = 5.2 × 10', E('k'), '      k = ', { box: '-3' }], why: '小數點右移 3 位，指數是 −3：5.2 × 10⁻³。', hint: '小數點往右移，指數是負的。',
+        fx: solWork([{ note: '小數點右移 3 位', m: ['0.0052 = 5.2 × 0.001'] }, { m: ['= 5.2 × 10', E('−3')], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['digits', '位數', (m, D) => {
+    const p = panel(0);
+    const A = row(p, [['6.03 × 10', E(7)], '  =  ', '60300000'], 800, 260, 70, 'middle');
+    show(A[0], m('big', .2), .4); showAll(A.slice(1), m('big', 2.2), .3);
+    const l = A[2]._px - A[2]._w / 2, r = A[2]._px + A[2]._w / 2;
+    draw(path(p, `M${l} 300Q${l} 320 ${l + 20} 320H${r - 20}Q${r} 320 ${r} 300`, { stroke: SG, 'stroke-width': 3, fill: 'none' }, { d: 0 }), m('count', .2), .5);
+    show(word(p, '8 位數 = 7 + 1', (l + r) / 2, 370, { size: 32, fill: SG, weight: 700 }), m('count', .6), .4);
+    const B = row(p, [['4.2 × 10', E('−4')], '  =  ', '0.00042'], 800, 520, 70, 'middle');
+    show(B[0], m('small', .2), .4); showAll(B.slice(1), m('small', 2.6), .3);
+    show(word(p, '小數點後第 4 位才開始不是 0', 800, 630, { size: 32, fill: SG, weight: 700 }), m('small', 5), .4);
+  }],
+
+  ['compare', '比較大小', (m, D) => {
+    const p = panel(0);
+    const A = row(p, [['1.2 × 10', E(4)], '   ', { t: '>', fill: SG }, '   ', ['9.8 × 10', E(3)]], 800, 230, 72, 'middle');
+    show(A[0], m('eq1', .3), .4); show(A[4], m('eq1', 1.6), .4); show(A[2], m('exp', 3.6), .4);
+    show(word(p, '5 位數', mid(A, 0), 310, { size: 30, fill: PO, weight: 700 }), m('exp', .4), .4);
+    show(word(p, '4 位數', mid(A, 4), 310, { size: 30, fill: PO, weight: 700 }), m('exp', 1.6), .4);
+    const B = row(p, [['3.4 × 10', E('−5')], '   ', { t: '>', fill: SG }, '   ', ['2.1 × 10', E('−5')]], 800, 470, 72, 'middle');
+    show(B[0], m('eq2', .3), .4); show(B[4], m('eq2', 2), .4); show(B[2], m('same', 3), .4);
+    show(word(p, '指數相同，比前面的數：3.4 > 2.1', 800, 550, { size: 30, fill: PO, weight: 700 }), m('same', .5), .4);
+    show(pill(p, '先比指數，指數相同再比前面的數', 800, 710, SG, { size: 32 }), m('rule', .3), .5);
+  }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['乘方：負數當底數要加括號；負數的偶數次方為正、奇數次方為負', 'w1', ['(−3)', E(2), ' = 9        −3', E(2), ' = −9        (−2)', E(3), ' = −8'], NE],
+      ['含乘方的四則運算：先乘方、再乘除、後加減', 'w2', ['(−4)', E(2), ' ÷ 8 − 3', E(2), ' = 16 ÷ 8 − 9 = −7'], SG],
+      ['科學記號 a × 10 的 n 次方（1 ≤ a < 10）；先比指數，再比前面的數', 'w3', ['150000000 = 1.5 × 10', E(8), '        0.00000043 = 4.3 × 10', E('−7')], PO],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-power', prompt: ['計算下面三題。'],
+    build: blanks([
+      { parts: ['−2', E(4), ' + (−3)', E(3), ' ÷ 9 = ', { box: '-19' }], why: '−16 + (−27) ÷ 9 = −16 + (−3) = −19。', hint: '−2⁴ 沒有括號，是 −16；(−3)³ = −27。',
+        fx: solWork([
+          { note: '先算乘方', m: ['= −16 + (−27) ÷ 9'] },
+          { note: '再算除法', m: ['= −16 + (−3)'] },
+          { m: ['= −19'], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: ['(−5)', E(2), ' − 5', E(2), ' ÷ [4 + (−1)', E(2), '] = ', { box: '20' }], why: '25 − 25 ÷ (4 + 1) = 25 − 5 = 20。', hint: '先算乘方，再算中括號裡面。',
+        fx: solWork([
+          { note: '先算乘方', m: ['= 25 − 25 ÷ (4 + 1)'] },
+          { note: '括號內先算', m: ['= 25 − 25 ÷ 5'] },
+          ['= 25 − 5'],
+          { m: ['= 20'], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['0.000306 = 3.06 × 10', E('k'), '      k = ', { box: '-4' }], why: '小數點右移 4 位：3.06 × 10⁻⁴。', hint: '小數點要移到 3 的後面，往右移是負的。',
+        fx: solWork([
+          { note: '小數點右移 4 位', m: ['0.000306 = 3.06 × 0.0001'] },
+          { m: ['= 3.06 × 10', E('−4')], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-compare', prompt: ['下面哪一個比較大小是正確的？'],
+    build: choice([
+      [$m('5.1 × 10', E(6), ' < 9.8 × 10', E(5))],
+      [$m('3 × 10', E('−4'), ' > 2.9 × 10', E('−3'))],
+      [$m('7.2 × 10', E(8), ' > 7.02 × 10', E(8))],
+      [$m('1.5 × 10', E('−6'), ' > 1.5 × 10', E('−5'))],
+    ], 2, '指數相同，比前面的數：7.2 > 7.02，所以 7.2 × 10⁸ > 7.02 × 10⁸。', [
+      '5.1 × 10⁶ 是 7 位數，9.8 × 10⁵ 是 6 位數，應該是 >。',
+      '3 × 10⁻⁴ = 0.0003，2.9 × 10⁻³ = 0.0029，應該是 <。',
+      null,
+      '10⁻⁶ 比 10⁻⁵ 小，前面的數又一樣，應該是 <。',
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

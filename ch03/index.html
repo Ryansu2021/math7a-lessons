@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-3 整數的乘除與四則運算 — 國中數學七上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261201c"></script>
+<script src="../meis.js?v=20261201c"></script>
+<link rel="stylesheet" href="../practice.css?v=20261201c">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-3 整數的乘除與四則運算. Beat table and decisions: books/math7a/chapters/ch03.md.
+const CHAPTER = { number: 3, title: '1-3 整數的乘除與四則運算', minutes: 8, language: 'zh-TW', next: '../ch04/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '七年級上學期 · 第 1 章', chapterComplete: '1-3 完成' });
+
+const PO = '#1b7fa3';    // positive numbers (chapter 1)
+const NE = '#d14b2b';    // negative numbers (chapter 1)
+const SG = COL.task;     // the sign rule, the step to watch
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 64, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+const mid = (r, i, j = i) => (r[i]._px - r[i]._w / 2 + r[j]._px + r[j]._w / 2) / 2;
+const arc = (p, a, b, y, up, color, hgt = 70) => path(p, `M${a} ${y}Q${(a + b) / 2} ${y + (up ? -hgt : hgt)} ${b} ${y}`, { stroke: color, 'stroke-width': 3, fill: 'none' }, { d: 0 });
+// a water-level gauge: value v (cm) at height Y(v); returns a setter for the water level
+const LV = v => 400 - v * 20;
+function tank(p, cx) {
+  const g = G(p, { o: 0 });
+  const water = mk('rect', { x: cx - 88, y: LV(0), width: 176, height: 660 - LV(0), fill: '#cfe6ef' }, g);
+  mk('rect', { x: cx - 90, y: 140, width: 180, height: 520, rx: 6, fill: 'none', stroke: COL.chalk, 'stroke-width': 3 }, g);
+  mk('path', { d: `M${cx - 90} ${LV(0)}H${cx + 90}`, stroke: COL.dim, 'stroke-width': 2, 'stroke-dasharray': '8 8' }, g);
+  for (let v = -12; v <= 12; v += 4) {
+    mk('path', { d: `M${cx - 90} ${LV(v)}h18`, stroke: COL.chalk, 'stroke-width': 2.5 }, g);
+    M(g, [v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0'], { x: cx - 110, y: LV(v) + 10, size: 30, fill: v > 0 ? PO : v < 0 ? NE : COL.dim, anchor: 'end' });
+  }
+  const set = v => { water.setAttribute('y', LV(v)); water.setAttribute('height', 660 - LV(v)); };
+  return { g, go: (a, b, t0, d = .8) => prog(q => set(a + (b - a) * q), t0, d) };
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-3 整數的乘除與四則運算', (m, D) => {
+    const root = G(scene);
+    const g = G(root, { o: 0, y: 24 });
+    word(g, '七年級上學期 · 第 1 章', 800, 300, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-3 整數的乘除與四則運算', 800, 400, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    hide(g, m('up', -.6), .5);
+    const T1 = tank(root, 480);
+    show(T1.g, m('up', -.2), .5);
+    T1.go(0, 4, m('up', 1.8)); T1.go(4, 8, m('up', 2.8));
+    const lu = [2, 6].map((v, i) => { const e = word(root, '+4', 630, LV(v) + 12, { size: 36, fill: PO, weight: 700, anchor: 'start' }); show(e, m('up', 1.8 + i), .3); return e; });
+    show(M(root, ['4 × 2 = 8'], { x: 1120, y: 300, size: 72, fill: PO, o: 0 }), m('up', 5.2), .4);
+    lu.forEach(e => hide(e, m('down', .2), .3));
+    T1.go(8, 0, m('down', .2), .5);
+    T1.go(0, -4, m('down', 4)); T1.go(-4, -8, m('down', 5));
+    [-2, -6].forEach((v, i) => show(word(root, '−4', 630, LV(v) + 12, { size: 36, fill: NE, weight: 700, anchor: 'start' }), m('down', 4 + i), .3));
+    show(M(root, ['(−4) × 2 = −8'], { x: 1120, y: 470, size: 72, fill: NE, o: 0 }), m('down', 7), .4);
+    show(pill(root, '正負數怎麼乘、怎麼除？', 1120, 640, SG, { size: 32 }), m('sub', .4), .5);
+    hide(root, D - .7, .6);
+  }],
+
+  ['signs', '乘法的正負號', (m, D) => {
+    const p = panel(0);
+    const T1 = tank(p, 420);
+    show(T1.g, .2, .5);
+    show(word(p, '現在', 570, LV(0) + 12, { size: 30, fill: COL.dim, weight: 700, anchor: 'start' }), .6, .3);
+    T1.go(0, 4, m('back', 5.4)); T1.go(4, 8, m('back', 6.6));
+    show(word(p, '1 天前', 570, LV(4) + 12, { size: 30, fill: PO, weight: 700, anchor: 'start' }), m('back', 5.8), .3);
+    show(word(p, '2 天前', 570, LV(8) + 12, { size: 30, fill: PO, weight: 700, anchor: 'start' }), m('back', 7), .3);
+    showAll(row(p, [{ t: '(−4)', fill: NE }, ' × ', { t: '(−2)', fill: NE }, ' = ', { t: '+8', fill: PO }], 1080, 220, 64, 'middle'), m('eq', .2), .2);
+    const R = [['(+) × (+) = (+)', PO, 360, 'rule', .6], ['(−) × (−) = (+)', PO, 450, 'rule', 1.4], ['(+) × (−) = (−)', NE, 560, 'rule2', .6], ['(−) × (+) = (−)', NE, 650, 'rule2', 1.4]];
+    R.forEach(([s, c, y, k, dt]) => show(M(p, [s], { x: 1000, y, size: 52, fill: c, o: 0 }), m(k, dt), .4));
+    show(pill(p, '同號得正', 1380, 395, PO, { size: 30 }), m('rule', 2.4), .4);
+    show(pill(p, '異號得負', 1380, 595, NE, { size: 30 }), m('rule2', 2.2), .4);
+  }],
+
+  ['mulEx', '判斷正負號', (m, D) => {
+    const p = panel(0);
+    const L = [['(−6) × 8', '−48', NE, '異號 → 負', 'a'], ['9 × (−7)', '−63', NE, '異號 → 負', 'b'], ['(−5) × (−12)', '60', PO, '同號 → 正', 'c']];
+    L.forEach(([ex, ans, c, s, k], i) => {
+      const y = 250 + i * 170, t0 = m(k, .2);
+      const r = row(p, [ex, ' = ', { t: ans, fill: c }], 240, y, 72);
+      show(r[0], t0, .4); showAll(r.slice(1), t0 + 2, .2);
+      show(pill(p, s, 1100, y - 14, c, { size: 30, w: 240 }), t0 + 1, .4);
+    });
+  }],
+
+  ['special', '乘以 0、1、−1', (m, D) => {
+    const p = panel(0);
+    const L = [['a × 0 = 0', ['(−9) × 0 = ', { t: '0', fill: SG }], 'zero'], ['a × 1 = a', ['(−8) × 1 = ', { t: '−8', fill: NE }], 'one'], ['a × (−1) = −a', ['(−7) × (−1) = ', { t: '7', fill: PO }], 'neg']];
+    L.forEach(([rule, ex, k], i) => {
+      const y = 260 + i * 170, t0 = m(k, .2);
+      show(M(p, [rule], { x: 220, y, size: 64, fill: SG, anchor: 'start', o: 0 }), t0, .4);
+      showAll(row(p, ex, 820, y, 64), t0 + 1.4, .3);
+    });
+    show(word(p, '−a 是 a 的相反數', 1060, 700, { size: 32, fill: SG, weight: 700 }), m('neg', 2), .4);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    ['(−9) × 4', '7 × (−8)', '(−6) × (−11)'].forEach((s, i) => show(M(p, [s], { x: 330 + i * 470, y: 380, size: 68, o: 0 }), .3 + i * .2, .5));
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-mul', prompt: ['先判斷正負號，再算數字。'],
+    build: blanks([
+      { parts: ['(−9) × 4 = ', { box: '-36' }], why: '異號相乘得負：9 × 4 = 36，所以是 −36。', hint: '負數乘正數，結果是正還是負？',
+        fx: solWork([{ note: '異號相乘得負', m: ['(−9) × 4'] }, ['= −(9 × 4)'], { m: ['= −36'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['7 × (−8) = ', { box: '-56' }], why: '異號相乘得負：7 × 8 = 56，所以是 −56。', hint: '正數乘負數，結果是負的。',
+        fx: solWork([{ note: '異號相乘得負', m: ['7 × (−8)'] }, ['= −(7 × 8)'], { m: ['= −56'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−6) × (−11) = ', { box: '66' }], why: '同號相乘得正：6 × 11 = 66。', hint: '兩個負數相乘，結果是正的。',
+        fx: solWork([{ note: '同號相乘得正', m: ['(−6) × (−11)'] }, ['= 6 × 11'], { m: ['= 66'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['many', '多個數相乘', (m, D) => {
+    const p = panel(0);
+    const A = row(p, [{ t: '(−5)', fill: NE }, ' × ', { t: '(−17)', fill: NE }, ' × ', { t: '(−2)', fill: NE }], 240, 230, 72);
+    showAll(A, m('eq', .3), .3);
+    draw(arc(p, mid(A, 0), mid(A, 4), 160, true, SG, 50), m('swap', .4), .5);
+    showAll(row(p, ['= ', { t: '[(−5) × (−2)]', fill: SG }, ' × (−17)'], 180, 380, 72), m('swap', 1), .3);
+    showAll(row(p, ['= ', { t: '10', fill: PO }, ' × (−17)'], 180, 530, 72), m('swap', 3.4), .3);
+    showAll(row(p, ['= ', { t: '−170', fill: NE }], 180, 680, 72), m('ans', .6), .3);
+    show(word(p, '3 個負數相乘', 1250, 250, { size: 34, fill: NE, weight: 700 }), m('count', .3), .4);
+    show(pill(p, '奇數個負數 → 負', 1250, 380, NE, { size: 30 }), m('count', 2), .4);
+    show(pill(p, '偶數個負數 → 正', 1250, 490, PO, { size: 30 }), m('count', 5), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['(−25) × (−7) × 4'], { x: 420, y: 380, size: 64, o: 0 }), .3, .5);
+    show(M(p, ['(−2) × (−3) × (−5) × (−10)'], { x: 1130, y: 380, size: 58, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-many', prompt: ['先數負號，再找好算的組合。'],
+    build: blanks([
+      { parts: ['(−25) × (−7) × 4 = ', { box: '700' }], why: '(−25) × 4 = −100，再乘 −7 得 700。', hint: '先算 (−25) × 4。',
+        fx: solWork([{ note: '交換律：先算 (−25) × 4', m: ['(−25) × 4 × (−7)'] }, ['= (−100) × (−7)'], { m: ['= 700'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['(−2) × (−3) × (−5) × (−10) = ', { box: '300' }], why: '四個負數相乘是正的：2 × 3 × 5 × 10 = 300。', hint: '數一數有幾個負數。',
+        fx: solWork([{ note: '四個負數相乘，結果是正的', m: ['2 × 3 × 5 × 10'] }, ['= 6 × 50'], { m: ['= 300'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['div', '整數的除法', (m, D) => {
+    const p = panel(0);
+    const L = [['(−3) × 4 = −12', ['(−12) ÷ 4 = ', { t: '−3', fill: NE }], 'd1'], ['(−3) × (−4) = 12', ['12 ÷ (−4) = ', { t: '−3', fill: NE }], 'd2'], ['3 × (−4) = −12', ['(−12) ÷ (−4) = ', { t: '3', fill: PO }], 'd3']];
+    L.forEach(([mul, dv, k], i) => {
+      const y = 220 + i * 140, t0 = m(k, .3);
+      show(M(p, [mul], { x: 180, y, size: 56, fill: COL.dim, anchor: 'start', o: 0 }), t0, .4);
+      show(word(p, '→', 720, y - 6, { size: 48, fill: COL.dim }), t0 + 1.6, .3);
+      showAll(row(p, dv, 800, y, 64), t0 + 2, .3);
+    });
+    show(pill(p, '同號相除得正', 520, 640, PO, { size: 30 }), m('rule', .5), .4);
+    show(pill(p, '異號相除得負', 900, 640, NE, { size: 30 }), m('rule', 2.5), .4);
+    show(pill(p, '0 除以不是 0 的數得 0；不能除以 0', 700, 770, SG, { size: 30 }), m('zero', .5), .4);
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    ['(−72) ÷ 8', '96 ÷ (−12)', '(−84) ÷ (−7)'].forEach((s, i) => show(M(p, [s], { x: 330 + i * 470, y: 380, size: 64, o: 0 }), .3 + i * .2, .5));
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-div', prompt: ['計算整數的除法。'],
+    build: blanks([
+      { parts: ['(−72) ÷ 8 = ', { box: '-9' }], why: '異號相除得負：72 ÷ 8 = 9，所以是 −9。', hint: '異號相除，結果是負的。',
+        fx: solWork([{ note: '異號相除得負', m: ['(−72) ÷ 8'] }, ['= −(72 ÷ 8)'], { m: ['= −9'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['96 ÷ (−12) = ', { box: '-8' }], why: '異號相除得負：96 ÷ 12 = 8，所以是 −8。', hint: '正數除以負數，結果是負的。',
+        fx: solWork([{ note: '異號相除得負', m: ['96 ÷ (−12)'] }, ['= −(96 ÷ 12)'], { m: ['= −8'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−84) ÷ (−7) = ', { box: '12' }], why: '同號相除得正：84 ÷ 7 = 12。', hint: '兩個負數相除，結果是正的。',
+        fx: solWork([{ note: '同號相除得正', m: ['(−84) ÷ (−7)'] }, ['= 84 ÷ 7'], { m: ['= 12'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['order', '四則運算的順序', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['(−3) × 12 ÷ (−6)'], 160, 230), m('lr', .3));
+    showAll(row(p, ['= (−36) ÷ (−6)'], 120, 370), m('lr', 3.4), .3);
+    showAll(row(p, ['= ', { t: '6', fill: PO }], 120, 510), m('lr', 6.3), .3);
+    show(pill(p, '只有乘除：由左而右', 420, 660, SG, { size: 30 }), m('lr', .6), .4);
+    showAll(row(p, ['7 + ', { t: '4 × (−3)', fill: SG }], 900, 230), m('md', .3), .3);
+    showAll(row(p, ['= 7 + ', { t: '(−12)', fill: NE }], 860, 370), m('mul', .3), .3);
+    showAll(row(p, ['= ', { t: '−5', fill: NE }], 860, 510), m('ans', .6), .3);
+    show(pill(p, '先乘除、後加減', 1120, 660, SG, { size: 30 }), m('md', 2), .4);
+  }],
+
+  ['paren', '有括號的運算', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['(−48) ÷ [', { t: '(−5) × 2 + 4', fill: SG }, ']'], 260, 220, 68), m('eq', .3), .3);
+    show(pill(p, '括號內先算', 1300, 210, SG, { size: 30 }), m('eq', 2), .4);
+    showAll(row(p, ['= (−48) ÷ [', { t: '(−10) + 4', fill: SG }, ']'], 200, 370, 68), m('in', .2), .3);
+    showAll(row(p, ['= (−48) ÷ ', { t: '(−6)', fill: NE }], 200, 520, 68), m('in', 2.6), .3);
+    showAll(row(p, ['= ', { t: '8', fill: PO }], 200, 670, 68), m('ans', .6), .3);
+  }],
+
+  ['abs', '有絕對值的運算', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['(−6) × 5 + ', { t: '|(−4) × 7 + 3|', fill: SG }], 240, 200, 64), m('eq', .3), .3);
+    show(pill(p, '絕對值裡面先算', 1300, 190, SG, { size: 30 }), m('eq', 2), .4);
+    showAll(row(p, ['= (−30) + |', { t: '(−28) + 3', fill: SG }, '|'], 180, 330, 64), m('in', .2), .3);
+    showAll(row(p, ['= (−30) + ', { t: '|−25|', fill: SG }], 180, 460, 64), m('in', 2.8), .3);
+    showAll(row(p, ['= (−30) + ', { t: '25', fill: PO }], 180, 590, 64), m('abs', .5), .3);
+    showAll(row(p, ['= ', { t: '−5', fill: NE }], 180, 720, 64), m('ans', .6), .3);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['(−5) × 6 − 18 ÷ (−3)'], { x: 420, y: 380, size: 58, o: 0 }), .3, .5);
+    show(M(p, ['[(−20) + 8] ÷ (−4) × 3'], { x: 1160, y: 380, size: 58, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-order', prompt: ['注意運算的順序。'],
+    build: blanks([
+      { parts: ['(−5) × 6 − 18 ÷ (−3) = ', { box: '-24' }], why: '先乘除：(−30) − (−6) = −30 + 6 = −24。', hint: '先算 (−5) × 6 和 18 ÷ (−3)，再相減。',
+        fx: solWork([['(−5) × 6 − 18 ÷ (−3)'], { note: '先算乘除', m: ['= (−30) − (−6)'] }, ['= −30 + 6'], { m: ['= −24'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['[(−20) + 8] ÷ (−4) × 3 = ', { box: '9' }], why: '括號內 −12，(−12) ÷ (−4) = 3，3 × 3 = 9。', hint: '先算括號，再由左而右乘除。',
+        fx: solWork([['[(−20) + 8] ÷ (−4) × 3'], { note: '先算括號', m: ['= (−12) ÷ (−4) × 3'] }, { note: '由左而右', m: ['= 3 × 3'] }, { m: ['= 9'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['dist', '分配律', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['35 × (−6) + 15 × (−6)'], 140, 220, 56), m('eq', .2));
+    showAll(row(p, ['= ', { t: '(35 + 15)', fill: SG }, ' × (−6)'], 100, 350, 56), m('pull', .5), .3);
+    showAll(row(p, ['= 50 × (−6)'], 100, 480, 56), m('pull', 3.6), .3);
+    showAll(row(p, ['= ', { t: '−300', fill: NE }], 100, 610, 56), m('ans', .3), .3);
+    showAll(row(p, ['998 × (−7)'], 900, 220, 56), m('big', .2));
+    showAll(row(p, ['= ', { t: '(1000 − 2)', fill: SG }, ' × (−7)'], 860, 350, 56), m('big', 2), .3);
+    showAll(row(p, ['= (−7000) − (−14)'], 860, 480, 56), m('split', .5), .3);
+    showAll(row(p, ['= ', { t: '−6986', fill: NE }], 860, 610, 56), m('ans2', .5), .3);
+    show(pill(p, '分配律：(a + b) × c = a × c + b × c', 700, 760, SG, { size: 30, w: 760 }), m('pull', .3), .4);
+  }],
+
+  ['q5', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['(−37) × 46 + (−37) × 54'], { x: 440, y: 380, size: 56, o: 0 }), .3, .5);
+    show(M(p, ['(−99) × 25'], { x: 1180, y: 380, size: 64, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-dist', prompt: ['用分配律簡化計算。'],
+    build: blanks([
+      { parts: ['(−37) × 46 + (−37) × 54 = ', { box: '-3700' }], why: '(−37) × (46 + 54) = (−37) × 100 = −3700。', hint: '兩項都乘 −37，先把 46 和 54 加起來。',
+        fx: solWork([['(−37) × 46 + (−37) × 54'], { note: '分配律', m: ['= (−37) × (46 + 54)'] }, ['= (−37) × 100'], { m: ['= −3700'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['(−99) × 25 = ', { box: '-2475' }], why: '(−100 + 1) × 25 = −2500 + 25 = −2475。', hint: '把 −99 看成 −100 + 1。',
+        fx: solWork([['(−99) × 25'], { note: '把 −99 看成 −100 + 1', m: ['= (−100 + 1) × 25'] }, ['= (−2500) + 25'], { m: ['= −2475'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['乘除的正負號：同號得正、異號得負；奇數個負數相乘為負，偶數個為正', 'w1', ['(−4) × (−2) = 8      (−12) ÷ 4 = −3'], SG],
+      ['乘以 0 得 0；0 除以不是 0 的數得 0；不能除以 0', 'w2', ['(−7) × 0 = 0      0 ÷ (−5) = 0'], PO],
+      ['四則運算：括號、絕對值先算，再乘除、後加減；善用分配律', 'w3', ['7 + 4 × (−3) = 7 + (−12) = −5'], NE],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-calc', prompt: ['計算下面三題。'],
+    build: blanks([
+      { parts: ['(−125) × 37 × (−8) = ', { box: '37000' }], why: '(−125) × (−8) = 1000，1000 × 37 = 37000。', hint: '先算 (−125) × (−8)。',
+        fx: solWork([{ note: '交換律', m: ['(−125) × (−8) × 37'] }, ['= 1000 × 37'], { m: ['= 37000'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['240 ÷ (−8) ÷ (−5) = ', { box: '6' }], why: '由左而右：240 ÷ (−8) = −30，(−30) ÷ (−5) = 6。', hint: '只有除法，由左而右算。',
+        fx: solWork([['240 ÷ (−8) ÷ (−5)'], { note: '由左而右', m: ['= (−30) ÷ (−5)'] }, { m: ['= 6'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−36) ÷ 4 − 3 × (−7) = ', { box: '12' }], why: '先乘除：(−9) − (−21) = −9 + 21 = 12。', hint: '先算 (−36) ÷ 4 和 3 × (−7)。',
+        fx: solWork([['(−36) ÷ 4 − 3 × (−7)'], { note: '先算乘除', m: ['= (−9) − (−21)'] }, ['= −9 + 21'], { m: ['= 12'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-which', prompt: ['下面哪一個式子是正確的？'],
+    build: choice([
+      [$m('(−2) × (−3) × (−4) = 24')],
+      [$m('(−18) ÷ (−3) × 2 = 12')],
+      [$m('8 − 2 × (−3) = −18')],
+      [$m('0 ÷ (−5) = −5')],
+    ], 1, '由左而右：(−18) ÷ (−3) = 6，6 × 2 = 12。', [
+      '三個負數相乘，結果是負的：(−2) × (−3) × (−4) = −24。',
+      null,
+      '要先算乘法：8 − 2 × (−3) = 8 − (−6) = 14。',
+      '0 除以不是 0 的數，結果是 0。',
+    ], solWork([
+      { note: '只有乘除，由左而右', m: ['(−18) ÷ (−3) × 2'] },
+      ['= 6 × 2'],
+      { m: ['= 12'], ok: true },
+    ])),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

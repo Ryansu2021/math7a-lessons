@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-2 整數的加減 — 國中數學七上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261201c"></script>
+<script src="../meis.js?v=20261201c"></script>
+<link rel="stylesheet" href="../practice.css?v=20261201c">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-2 整數的加減. Beat table and decisions: books/math7a/chapters/ch02.md.
+const CHAPTER = { number: 2, title: '1-2 整數的加減', minutes: 7, language: 'zh-TW', next: '../ch03/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '七年級上學期 · 第 1 章', chapterComplete: '1-2 完成' });
+
+const PO = '#1b7fa3';    // positive numbers (chapter 1): a move to the right on the number line
+const NE = '#d14b2b';    // negative numbers (chapter 1): a move to the left
+const SG = COL.task;     // the rule that decides the sign; the step to watch
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 64, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+const sgn = v => v < 0 ? '−' + (-v) : String(v);
+// a number line from v0 to v1 drawn between x0 and x1 at y; every whole number gets a tick
+function numLine(p, v0, v1, x0, x1, y, t0, { labels = true } = {}) {
+  const X = v => x0 + (v - v0) / (v1 - v0) * (x1 - x0);
+  draw(path(p, `M${x0 - 30} ${y}H${x1 + 30}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), t0, .7);
+  show(path(p, `M${x1 + 18} ${y - 10}L${x1 + 34} ${y}L${x1 + 18} ${y + 10}`, { stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, { o: 0 }), t0 + .6, .2);
+  for (let v = v0, i = 0; v <= v1; v++, i++) {
+    show(path(p, `M${X(v)} ${y - (v ? 9 : 14)}V${y + (v ? 9 : 14)}`, { stroke: COL.chalk, 'stroke-width': v ? 2.5 : 4 }, { o: 0 }), t0 + .3 + i * .03, .3);
+    if (labels) show(M(p, [sgn(v)], { x: X(v), y: y + 46, size: 30, fill: v ? COL.dim : COL.chalk, o: 0 }), t0 + .3 + i * .03, .3);
+  }
+  return X;
+}
+const dotAt = (p, x, y, color, t0) => { const d = mk('circle', { cx: 0, cy: 0, r: 11, fill: color }, G(p)); const g = d.parentNode; put(g, { x, y, o: 0, s: .4 }); pop(g, t0); return g; };
+// a curved arrow above the number line from a to b (peak h above y), with its label over the peak
+function hop(p, X, a, b, y, color, t0, label, { h = 60, dur = .8, below = false } = {}) {
+  const xa = X(a), xb = X(b), mx = (xa + xb) / 2, s = below ? -1 : 1, cy = y - s * h * 2;
+  draw(path(p, `M${xa} ${y - s * 6}Q${mx} ${cy} ${xb} ${y - s * 6}`, { stroke: color, 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, { d: 0 }), t0, dur);
+  const tx = xb - mx, ty = (y - s * 6) - cy, len = Math.hypot(tx, ty), ux = tx / len, uy = ty / len;
+  const ex = xb, ey = y - s * 6, k = 18, w = 10;
+  show(path(p, `M${ex - k * ux - w * uy} ${ey - k * uy + w * ux}L${ex} ${ey}L${ex - k * ux + w * uy} ${ey - k * uy - w * ux}`,
+    { stroke: color, 'stroke-width': 4, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, { o: 0 }), t0 + dur - .1, .2);
+  if (label) show(M(p, [label], { x: mx, y: below ? y + h + 40 : y - h - 16, size: 38, fill: color, o: 0 }), t0 + dur * .6, .3);
+}
+// the rule of the beat, in a pill across the bottom
+const rulePill = (p, str, t0, y = 790, color = SG) => show(pill(p, str, 800, y, color, { size: 30 }), t0, .5);
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-2 整數的加減', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '七年級上學期 · 第 1 章', 800, 210, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-2 整數的加減', 800, 310, { size: 90, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const L = G(scene);
+    show(word(L, '冷凍櫃：先調高 3 度，再調高 2 度', 800, 440, { size: 40 }), m('temp', .2), .5);
+    const X = numLine(L, -1, 7, 360, 1240, 640, m('line', -.4));
+    hop(L, X, 0, 3, 640, PO, m('line', .5), '+3');
+    hop(L, X, 3, 5, 640, PO, m('line', 1.6), '+2', { h: 45 });
+    dotAt(L, X(5), 640, PO, m('line', 2.6));
+    const R = row(L, ['(+3) + (+2) = ', { t: '+5', fill: PO }], 800, 790, 64, 'middle');
+    show(R[0], m('sub', .2), .4); show(R[1], m('sub', 1.2), .4);
+    hide(g, D - .7, .6); hide(L, D - .7, .6);
+  }],
+
+  ['sameSign', '同號數相加', (m, D) => {
+    const p = panel(0);
+    const E = row(p, ['(−2) + (−5) = ', { t: '−7', fill: NE }], 800, 200, 72, 'middle');
+    show(E[0], m('eq', .2), .4); show(E[1], m('ans', .4), .4);
+    const X = numLine(p, -9, 2, 250, 1350, 520, m('eq', .4));
+    hop(p, X, 0, -2, 520, NE, m('first', .1), '−2', { h: 45 });
+    hop(p, X, -2, -7, 520, NE, m('second', .1), '−5', { h: 75 });
+    dotAt(p, X(-7), 520, NE, m('ans', .1));
+    hop(p, X, 0, -7, 590, SG, m('ans', 1), '一共往左 7', { h: 35, below: true });
+    rulePill(p, '同號數相加：絕對值相加，符號不變', m('rule', .3));
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['(−8) + (−6)'], { x: 480, y: 380, size: 80, o: 0 }), .3, .5);
+    show(M(p, ['(−15) + (−27)'], { x: 1120, y: 380, size: 80, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-same', prompt: ['同號數相加：絕對值相加，符號不變。'],
+    build: blanks([
+      { parts: ['(−8) + (−6) = ', { box: '-14' }], why: '−(8 + 6) = −14。', hint: '兩個都是負數，答案是負的：8 + 6 = ?',
+        fx: solWork([{ note: '同號：絕對值相加，符號不變', m: ['(−8) + (−6) = −(8 + 6)'] }, { m: ['= −14'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['(−15) + (−27) = ', { box: '-42' }], why: '−(15 + 27) = −42。', hint: '兩個都是負數，答案是負的：15 + 27 = ?',
+        fx: solWork([{ note: '同號：絕對值相加，符號不變', m: ['(−15) + (−27) = −(15 + 27)'] }, { m: ['= −42'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['diffSign', '異號數相加', (m, D) => {
+    const p = panel(0);
+    const E = row(p, ['3 + (−7) = ', { t: '−(7 − 3) = −4', fill: NE }], 800, 200, 72, 'middle');
+    show(E[0], m('eq', .2), .4); show(E[1], m('ans', 1), .4);
+    const X = numLine(p, -6, 5, 250, 1350, 540, m('eq', .4));
+    hop(p, X, 0, 3, 540, PO, m('first', .1), '+3', { h: 45 });
+    hop(p, X, 3, -4, 540, NE, m('second', .1), '−7', { h: 125 });
+    dotAt(p, X(-4), 540, NE, m('ans', .1));
+    rulePill(p, '異號數相加：絕對值大減小，符號跟著絕對值大的數', m('rule', .3));
+  }],
+
+  ['special', '加 0 與相反數', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['(−6) + 0 = ', '−6'], { x: 800, y: 175, size: 64, o: 0 }), m('zero', .3), .4);
+    const X = numLine(p, -7, 7, 250, 1350, 340, m('zero', .1));
+    hop(p, X, 0, -6, 340, NE, m('zero', 1), '−6', { h: 45 });
+    show(word(p, '加 0：不動', X(-6) + 40, 445, { size: 28, fill: SG, weight: 700 }), m('zero', 3), .3);
+    show(M(p, ['4 + (−4) = 0'], { x: 800, y: 500, size: 64, o: 0 }), m('opp', .2), .4);
+    const Y = numLine(p, -7, 7, 250, 1350, 680, m('opp', .1));
+    hop(p, Y, 0, 4, 680, PO, m('opp', 1), '+4', { h: 40 });
+    hop(p, Y, 4, 0, 680, NE, m('opp', 2.6), '−4', { h: 80 });
+    dotAt(p, Y(0), 680, SG, m('opp', 3.5));
+    rulePill(p, '互為相反數的兩數相加，和是 0', m('rule', .3), 820);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['13 + (−20)'], { x: 330, y: 380, size: 72, o: 0 }), .3, .5);
+    show(M(p, ['(−9) + 9'], { x: 800, y: 380, size: 72, o: 0 }), .5, .5);
+    show(M(p, ['(−25) + 16'], { x: 1270, y: 380, size: 72, o: 0 }), .7, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-diff', prompt: ['異號數相加：絕對值大減小，符號跟著絕對值大的數。'],
+    build: blanks([
+      { parts: ['13 + (−20) = ', { box: '-7' }], why: '−(20 − 13) = −7。', hint: '20 比 13 大，符號跟著 −20。',
+        fx: solWork([{ note: '|−20| 比較大，取負號', m: ['13 + (−20) = −(20 − 13)'] }, { m: ['= −7'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['(−9) + 9 = ', { box: '0' }], why: '互為相反數，和是 0。', hint: '−9 和 9 互為相反數。',
+        fx: solWork([{ note: '互為相反數', m: ['(−9) + 9 = 0'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−25) + 16 = ', { box: '-9' }], why: '−(25 − 16) = −9。', hint: '25 比 16 大，符號跟著 −25。',
+        fx: solWork([{ note: '|−25| 比較大，取負號', m: ['(−25) + 16 = −(25 − 16)'] }, { m: ['= −9'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['laws', '交換律與結合律', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['(−37) + 58 + (−63)'], 360, 210), m('eq', .3));
+    showAll(row(p, ['= 58 + ', { t: '[(−37) + (−63)]', fill: NE }], 300, 360), m('swap', .3), .3);
+    show(pill(p, '交換律', 1300, 350, SG, { size: 30 }), m('swap', .2), .4);
+    show(pill(p, '結合律', 1300, 500, SG, { size: 30 }), m('group', .2), .4);
+    showAll(row(p, ['= 58 + ', { t: '(−100)', fill: NE }], 300, 510), m('group', 1.2), .3);
+    showAll(row(p, ['= ', { t: '−42', fill: NE }], 300, 660), m('ans', 1.4), .3);
+  }],
+
+  ['sub', '整數的減法', (m, D) => {
+    const p = panel(0);
+    show(word(p, '溫度原來 4 度，後來變成 −6 度，變化多少？', 800, 170, { size: 40 }), m('temp', .2), .5);
+    const E = row(p, ['(−6) − 4 = ', { t: '−10', fill: NE }], 800, 300, 72, 'middle');
+    show(E[0], m('eq', .3), .4); show(E[1], m('line', 3.2), .4);
+    const X = numLine(p, -8, 6, 250, 1350, 540, m('temp', 1.2));
+    dotAt(p, X(4), 540, PO, m('temp', 3)); dotAt(p, X(-6), 540, NE, m('temp', 4.6));
+    show(word(p, '原來', X(4), 610, { size: 26, fill: PO, weight: 700 }), m('temp', 3.2), .3);
+    show(word(p, '最後', X(-6), 610, { size: 26, fill: NE, weight: 700 }), m('temp', 4.8), .3);
+    hop(p, X, 4, -6, 540, NE, m('line', .3), '往左 10', { h: 80, dur: 1.2 });
+    showAll(row(p, ['(−6) − 4 = (−6) + ', { t: '(−4)', fill: SG }], 800, 700, 60, 'middle'), m('rule', .3), .5);
+    rulePill(p, '減去一個數，等於加上它的相反數', m('rule', 2.5), 800);
+  }],
+
+  ['sub2', '減法變加法', (m, D) => {
+    const p = panel(0);
+    const L = [
+      ['a', ['5 ', { t: '− (−3)', fill: SG }], [' = 5 ', { t: '+ 3', fill: SG }, ' = ', { t: '8', fill: PO }]],
+      ['b', ['(−2) ', { t: '− (−9)', fill: SG }], [' = (−2) ', { t: '+ 9', fill: SG }, ' = ', { t: '7', fill: PO }]],
+      ['c', ['3 ', { t: '− 11', fill: SG }], [' = 3 ', { t: '+ (−11)', fill: SG }, ' = ', { t: '−8', fill: NE }]],
+    ];
+    show(word(p, '減去一個數 → 加上它的相反數', 800, 150, { size: 34, fill: SG, weight: 700 }), m('a', .1), .4);
+    L.forEach(([k, a, b], i) => {
+      const R = row(p, [...a, ...b], 380, 290 + i * 180, 68);
+      showAll(R.slice(0, a.length), m(k, .2), .2);
+      showAll(R.slice(a.length), m(k, 1.4), .4);
+    });
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['7 − 15'], { x: 330, y: 380, size: 72, o: 0 }), .3, .5);
+    show(M(p, ['(−12) − (−20)'], { x: 800, y: 380, size: 72, o: 0 }), .5, .5);
+    show(M(p, ['(−6) − 9'], { x: 1270, y: 380, size: 72, o: 0 }), .7, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-sub', prompt: ['把減法變成加上相反數，再計算。'],
+    build: blanks([
+      { parts: ['7 − 15 = ', { box: '-8' }], why: '7 + (−15) = −(15 − 7) = −8。', hint: '7 − 15 = 7 + (−15)。',
+        fx: solWork([{ note: '減 15 = 加 −15', m: ['7 + (−15)'] }, ['= −(15 − 7)'], { m: ['= −8'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['(−12) − (−20) = ', { box: '8' }], why: '(−12) + 20 = 20 − 12 = 8。', hint: '減 −20 = 加 20。',
+        fx: solWork([{ note: '減 −20 = 加 20', m: ['(−12) + 20'] }, ['= +(20 − 12)'], { m: ['= 8'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['(−6) − 9 = ', { box: '-15' }], why: '(−6) + (−9) = −15。', hint: '減 9 = 加 −9，兩個負數相加。',
+        fx: solWork([{ note: '減 9 = 加 −9', m: ['(−6) + (−9)'] }, ['= −(6 + 9)'], { m: ['= −15'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['paren', '去括號', (m, D) => {
+    const p = panel(0);
+    showAll(row(p, ['236 − (136 − 25)'], 360, 190), m('eq', .3));
+    showAll(row(p, ['= 236 − ', { t: '111', fill: SG }, ' = 125'], 300, 330), m('inside', .3), .4);
+    show(pill(p, '先算括號', 1300, 320, COL.dim, { size: 30 }), m('inside', .2), .4);
+    showAll(row(p, ['= 236 ', { t: '− 136 + 25', fill: SG }], 300, 480), m('open', 6), .3);
+    show(pill(p, '去括號：裡面變號', 1300, 470, SG, { size: 30 }), m('open', .4), .4);
+    showAll(row(p, ['= ', { t: '100', fill: PO }, ' + 25 = ', { t: '125', fill: PO }], 300, 630), m('ans', .3), .4);
+    show(pill(p, '前面是 +：不變號', 540, 790, PO, { size: 30, w: 420 }), m('rule', .3), .4);
+    show(pill(p, '前面是 −：要變號', 1060, 790, NE, { size: 30, w: 420 }), m('rule', 3.4), .4);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['379 − (279 + 46)'], { x: 450, y: 380, size: 72, o: 0 }), .3, .5);
+    show(M(p, ['|−18| − |7 − 12|'], { x: 1150, y: 380, size: 72, o: 0 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-paren', prompt: ['善用去括號；有絕對值的，先算絕對值。'],
+    build: blanks([
+      { parts: ['379 − (279 + 46) = ', { box: '54' }], why: '去括號：379 − 279 − 46 = 100 − 46 = 54。', hint: '括號前是減號，去括號後 +46 變 −46。',
+        fx: solWork([{ note: '去括號，裡面變號', m: ['379 − 279 − 46'] }, ['= 100 − 46'], { m: ['= 54'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['|−18| − |7 − 12| = ', { box: '13' }], why: '|−18| = 18，|7 − 12| = |−5| = 5，18 − 5 = 13。', hint: '先算絕對值：|7 − 12| = |−5| = 5。',
+        fx: solWork([{ note: '先算絕對值裡面', m: ['|−18| − |−5|'] }, ['= 18 − 5'], { m: ['= 13'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['dist', '兩點的距離', (m, D) => {
+    const p = panel(0);
+    const X = numLine(p, -6, 7, 250, 1350, 360, .2);
+    dotAt(p, X(-4), 360, NE, m('pts', .3)); dotAt(p, X(5), 360, PO, m('pts', 1.6));
+    show(M(p, ['A'], { x: X(-4), y: 315, size: 44, fill: NE, o: 0 }), m('pts', .4), .3);
+    show(M(p, ['B'], { x: X(5), y: 315, size: 44, fill: PO, o: 0 }), m('pts', 1.7), .3);
+    for (let k = 0; k < 9; k++) {
+      const seg = path(p, `M${X(-4 + k) + 4} 372Q${(X(-4 + k) + X(-3 + k)) / 2} 400 ${X(-3 + k) - 4} 372`, { stroke: SG, 'stroke-width': 3, fill: 'none' }, { d: 0 });
+      draw(seg, m('count', .3 + k * .25), .25);
+    }
+    show(word(p, '9 個單位長', (X(-4) + X(5)) / 2, 450, { size: 32, fill: SG, weight: 700 }), m('count', 2.6), .4);
+    showAll(row(p, [OV('AB'), ' = 5 − (−4) = ', { t: '9', fill: SG }], 800, 580, 60, 'middle'), m('abs', .3), .4);
+    showAll(row(p, ['= |(−4) − 5| = |−9| = ', { t: '9', fill: SG }], 800, 690, 60, 'middle'), m('abs', 4.4), .4);
+    rulePill(p, '兩點的距離 = 兩數相減的絕對值（大數減小數）', m('rule', .3), 810);
+  }],
+
+  ['midpoint', '中點', (m, D) => {
+    const p = panel(0);
+    const X = numLine(p, -9, 5, 250, 1350, 420, .2);
+    dotAt(p, X(-7), 420, NE, m('pts', .3)); dotAt(p, X(3), 420, PO, m('pts', 1.4));
+    show(M(p, ['A'], { x: X(-7), y: 375, size: 44, fill: NE, o: 0 }), m('pts', .4), .3);
+    show(M(p, ['B'], { x: X(3), y: 375, size: 44, fill: PO, o: 0 }), m('pts', 1.5), .3);
+    show(word(p, '中點：在兩點之間，到兩點一樣遠', 800, 200, { size: 36, fill: SG, weight: 700 }), m('pts', 3.5), .4);
+    hop(p, X, -7, -2, 420, SG, m('half', 1.6), '5', { h: 55 });
+    hop(p, X, -2, 3, 420, SG, m('half', 2), '5', { h: 55 });
+    show(word(p, 'A、B 的距離是 10', 800, 290, { size: 32, fill: COL.dim, weight: 700 }), m('half', .3), .4);
+    dotAt(p, X(-2), 420, SG, m('ans', .3));
+    show(M(p, ['C'], { x: X(-2), y: 375, size: 44, fill: SG, o: 0 }), m('ans', .4), .3);
+    showAll(row(p, ['c = (−7) + 5 = ', { t: '−2', fill: NE }], 800, 640, 64, 'middle'), m('ans', .8), .4);
+  }],
+
+  ['q5', '隨堂練習', () => {
+    const p = panel(0);
+    const X = numLine(p, -10, 8, 200, 1400, 380, .2);
+    dotAt(p, X(-9), 380, NE, .4); dotAt(p, X(7), 380, PO, .6);
+    show(M(p, ['P'], { x: X(-9), y: 335, size: 44, fill: NE, o: 0 }), .5, .3);
+    show(M(p, ['Q'], { x: X(7), y: 335, size: 44, fill: PO, o: 0 }), .7, .3);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-dist', prompt: ['數線上有 P(−9)、Q(7) 兩點，M 是 P、Q 的中點。'],
+    build: blanks([
+      { parts: [OV('PQ'), ' = ', { box: '16' }], why: '7 − (−9) = 7 + 9 = 16。', hint: '大數減小數：7 − (−9)。',
+        fx: solWork([{ note: '大數減小數', m: [OV('PQ'), ' = 7 − (−9)'] }, ['= 7 + 9'], { m: ['= 16'], ok: true }], { col: 0, of: 2 }) },
+      { parts: ['M(', { box: '-1' }, ')'], why: '距離 16 的一半是 8，從 −9 往右 8：−9 + 8 = −1。', hint: '距離的一半是 8，從 P 往右走 8。',
+        fx: solWork([{ note: '距離的一半', m: ['16 ÷ 2 = 8'] }, { note: '從 P 往右 8', m: ['(−9) + 8 = −1'], ok: true }], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['同號相加：絕對值相加；異號相加：絕對值大減小，符號跟大的', 'w1', ['(−2) + (−5) = −7        3 + (−7) = −(7 − 3) = −4'], NE],
+      ['減去一個數 = 加上它的相反數；括號前是減號，去括號要變號', 'w2', ['5 − (−3) = 5 + 3        236 − (136 − 25) = 236 − 136 + 25'], SG],
+      ['兩點距離 = 兩數相減的絕對值；中點在兩點正中間', 'w3', ['A(−4), B(5)        ', OV('AB'), ' = |(−4) − 5| = 9'], PO],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-addsub', prompt: ['計算下面三題。'],
+    build: blanks([
+      { parts: ['(−36) + 19 − (−17) = ', { box: '0' }], why: '(−36) + 19 + 17 = (−36) + 36 = 0。', hint: '減 −17 等於加 17，再把 19 和 17 先加。',
+        fx: solWork([{ note: '減 −17 = 加 17', m: ['(−36) + 19 + 17'] }, { note: '結合律', m: ['= (−36) + 36'] }, { m: ['= 0'], ok: true }], { col: 0, of: 3 }) },
+      { parts: ['64 − (−28) − 100 = ', { box: '-8' }], why: '64 + 28 − 100 = 92 − 100 = −8。', hint: '減 −28 等於加 28。',
+        fx: solWork([{ note: '減 −28 = 加 28', m: ['64 + 28 − 100'] }, ['= 92 − 100'], { m: ['= −8'], ok: true }], { col: 1, of: 3 }) },
+      { parts: ['|−13| + (−20) − |4 − 9| = ', { box: '-12' }], why: '13 + (−20) − 5 = −7 − 5 = −12。', hint: '先算絕對值：|−13| = 13，|4 − 9| = 5。',
+        fx: solWork([{ note: '先算絕對值', m: ['13 + (−20) − 5'] }, ['= (−7) − 5'], { m: ['= −12'], ok: true }], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-which', prompt: ['下面哪一個式子是正確的？'],
+    build: choice([
+      [$m('(−5) + (−3) = −2')],
+      [$m('4 − (−6) = −2')],
+      [$m('−(7 − 2) = −7 + 2')],
+      [$m('(−9) + 5 = 4')],
+    ], 2, '括號前是減號，去括號後裡面變號：−(7 − 2) = −7 + 2 = −5。', [
+      '同號數相加，絕對值要相加：(−5) + (−3) = −8。',
+      '減 −6 等於加 6：4 − (−6) = 4 + 6 = 10。',
+      null,
+      '絕對值大的是 −9，答案取負號：(−9) + 5 = −(9 − 5) = −4。',
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

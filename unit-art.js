@@ -15,6 +15,12 @@
   const reset = s => { k = 0; return s; };
 
   window.UNIT_ART = [
+    // 第 1 章 整數的運算: a number line, +3 to the right, −3 to the left in chalk; 0 breathes
+    reset(P('M210 120H590') + [250, 300, 350, 400, 450, 500, 550].map(x => P(`M${x} 112V128`, 'a')).join('') +
+      Tx(400, 155, '0', 22, 'breathe', 'middle') +
+      P('M400 104Q475 50 550 104') + Tx(475, 58, '+3', 22, '', 'middle') +
+      P('M400 104Q325 50 250 104', 'a') + Tx(325, 58, '−3', 22, 'a', 'middle') +
+      Tx(590, 40, '|−3| = 3', 20, 'faint', 'end')),
     // 第 2 章 因數與倍數: the factor tree of 60, the leaves breathe
     reset(Tx(400, 40, '60', 28, '', 'middle') + P('M390 50L320 92') + P('M410 50L480 92') +
       Tx(315, 115, '6', 26, '', 'middle') + Tx(485, 115, '10', 26, '', 'middle') +
